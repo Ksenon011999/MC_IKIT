@@ -1,0 +1,62 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Django: check",
+      "type": "shell",
+      "command": "python manage.py check",
+      "options": { "cwd": "${workspaceFolder}/MCIKIT" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Ruff: check",
+      "type": "shell",
+      "command": "python -m ruff check MCIKIT",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Ruff: fix",
+      "type": "shell",
+      "command": "python -m ruff check MCIKIT --fix",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Black: format",
+      "type": "shell",
+      "command": "python -m black MCIKIT",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "pre-commit: run all",
+      "type": "shell",
+      "command": "python -m pre_commit run --all-files",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "pre-commit: install",
+      "type": "shell",
+      "command": "python -m pre_commit install",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests: pytest",
+      "type": "shell",
+      "command": "python -m pytest",
+      "options": { "cwd": "${workspaceFolder}" },
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Coverage: HTML report",
+      "type": "shell",
+      "command": "python -m coverage run -m pytest && python -m coverage html",
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": []
+    }
+  ]
+}

@@ -53,6 +53,7 @@ __pycache__/
 env/
 venv/
 .venv/
+.venv*/
 ENV/
 build/
 develop-eggs/
@@ -70,6 +71,7 @@ wheels/
 *.egg
 .pytest_cache/
 .mypy_cache/
+.ruff_cache/
 .tox/
 .coverage
 .coverage.*

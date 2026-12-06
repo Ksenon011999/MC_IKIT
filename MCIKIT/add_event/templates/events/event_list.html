@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}Мероприятия{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h1 class="mb-4">Мероприятия</h1>
+
+    {% if events %}
+        <div class="row g-4">
+            {% for event in events %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100">
+                        {% if event.Event_photo %}
+                            <img src="{{ event.Event_photo.url }}"
+                                 class="card-img-top"
+                                 alt="{{ event.title_event }}"
+                                 style="height: 200px; object-fit: cover;">
+                        {% endif %}
+                        <div class="card-body d-flex flex-column">
+                            <h5 class="card-title">{{ event.title_event }}</h5>
+                            <p class="text-muted small mb-2">
+                                {{ event.event_date|date:"d.m.Y" }}
+                                {{ event.event_time|time:"H:i" }}
+                                &middot; {{ event.event_place }}
+                            </p>
+                            <p class="card-text">{{ event.description_Event|truncatechars:120 }}</p>
+                            <a href="{% url 'add_events:event_detail_view' event.pk %}"
+                               class="btn btn-primary mt-auto">Подробнее</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-muted">Пока нет мероприятий.</p>
+    {% endif %}
+</div>
+{% endblock %}

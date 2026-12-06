@@ -1,0 +1,13 @@
+# Pre-commit hooks for MC_IKIT.
+# Install: .\.venv312\Scripts\python.exe -m pre_commit install
+# Run all: .\.venv312\Scripts\python.exe -m pre_commit run --all-files
+
+repos:
+  # Only linting. Formatting (Black) and Bandit run manually / in VS Code.
+  # Configuration lives in pyproject.toml; migrations, staticfiles and media
+  # are excluded there, tests are handled via per-file-ignores.
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: ["--fix"]

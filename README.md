@@ -67,3 +67,9 @@
 
 Основные сущности: `User`, `Event`, `EventOrganizer`, `EventRating`, `ExtraInfo`, `Choice`, `UserAnswer`.
 Полное описание: [docs/data-model.md](docs/data-model.md). Код: `MCIKIT/users/models.py`, `MCIKIT/add_event/models.py`.
+
+## Практическая работа №4. Качество кода
+
+- [Настройка среды разработки](docs/module4/environment_setup.md)
+- [Отчёт о качестве кода](docs/module4/quality_report.md)
+- [Использование ИИ и риски](docs/module4/ai_usage_and_risks.md)
