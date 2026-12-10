@@ -14,27 +14,35 @@
 
 
 
- Структура репозитория
+## Структура репозитория
 
+```
 .
-
 ├── docs/
-
-│ ├── bpmn/ # Диаграммы As-Is и To-Be
-
-│ ├── requirements/ # Функциональные и нефункциональные требования
-
-│ ├── architecture/ # Контекстная диаграмма, компоненты
-
-│ ├── data/ # ER-диаграмма
-
-│ ├── adr/ # Журнал архитектурных решений
-
-│ └── team\_roles.md # Роли и зоны ответственности
-
+│   ├── bpmn/              # Диаграммы As-Is и To-Be
+│   ├── requirements/      # Функциональные и нефункциональные требования
+│   ├── architecture/      # Контекстная диаграмма, компоненты
+│   ├── data/              # ER-диаграмма
+│   ├── adr/               # Журнал архитектурных решений
+│   ├── module4/           # Отчёты по качеству кода
+│   ├── module5/           # Миграции и слои frontend/backend
+│   └── team_roles.md      # Роли и зоны ответственности
+├── MCIKIT/                # Django-проект
+│   ├── MCIKIT/            # Настройки и корневые URL
+│   ├── backend/           # Backend-слой: приложения Django
+│   │   ├── users/
+│   │   ├── add_event/
+│   │   ├── main/
+│   │   └── start_page/
+│   ├── frontend/          # Frontend-слой: шаблоны и статика
+│   │   ├── templates/
+│   │   └── static/
+│   └── manage.py
 ├── README.md
-
 └── .gitignore
+```
+
+Подробнее о границе слоёв — в [docs/module5/architecture_layers.md](docs/module5/architecture_layers.md).
 
 
  Документация
@@ -66,10 +74,15 @@
 ## Модель данных
 
 Основные сущности: `User`, `Event`, `EventOrganizer`, `EventRating`, `ExtraInfo`, `Choice`, `UserAnswer`.
-Полное описание: [docs/data-model.md](docs/data-model.md). Код: `MCIKIT/users/models.py`, `MCIKIT/add_event/models.py`.
+Полное описание: [docs/data-model.md](docs/data-model.md). Код: `MCIKIT/backend/users/models.py`, `MCIKIT/backend/add_event/models.py`.
 
 ## Практическая работа №4. Качество кода
 
 - [Настройка среды разработки](docs/module4/environment_setup.md)
 - [Отчёт о качестве кода](docs/module4/quality_report.md)
 - [Использование ИИ и риски](docs/module4/ai_usage_and_risks.md)
+
+## Практическая работа №5. Миграции и слоистая архитектура
+
+- [Проверка необходимости миграции](docs/module5/migration_check.md)
+- [Разделение на слои frontend/backend](docs/module5/architecture_layers.md)

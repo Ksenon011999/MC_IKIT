@@ -57,7 +57,7 @@ ignore = [
 "**/settings.py" = ["S105"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["MCIKIT", "users", "add_event", "main", "start_page"]
+known-first-party = ["MCIKIT", "backend"]
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "MCIKIT.settings"

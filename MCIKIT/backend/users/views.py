@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView
 
-from add_event.models import Event, EventRating
+from backend.add_event.models import Event, EventRating
 
 from .forms import LoginUserForm, RegisterUserForm, UserSettingsForm
 from .models import User

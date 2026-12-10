@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, DetailView, ListView, UpdateView
 
-from users.models import EventOrganizer
+from backend.users.models import EventOrganizer
 
 from .forms import ChoiceForm, EventForm, ExtraInfoForm, UserAnswerForm
 from .models import Choice, Event, EventRating, ExtraInfo, UserAnswer

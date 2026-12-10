@@ -1,6 +1,7 @@
 from django.apps import AppConfig
 
 
-class StartPageConfig(AppConfig):
+class AddEventConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "start_page"
+    name = "backend.add_event"
+    label = "add_event"

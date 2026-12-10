@@ -22,11 +22,11 @@ from django.urls import include, path
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("main/", include("main.urls")),
-    path("users/", include("users.urls", namespace="users")),
-    path("", include("start_page.urls")),
+    path("main/", include("backend.main.urls")),
+    path("users/", include("backend.users.urls", namespace="users")),
+    path("", include("backend.start_page.urls")),
     path("accounts", include("django.contrib.auth.urls")),
-    path("add_event/", include("add_event.urls", namespace="add_events")),
+    path("add_event/", include("backend.add_event.urls", namespace="add_events")),
 ]
 
 if settings.DEBUG:

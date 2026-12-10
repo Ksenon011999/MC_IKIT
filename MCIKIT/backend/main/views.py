@@ -6,7 +6,7 @@ from django.db.models import Q
 from django.shortcuts import render
 from django.utils import timezone
 
-from add_event.models import Event
+from backend.add_event.models import Event
 
 
 def main(request):

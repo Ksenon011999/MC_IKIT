@@ -1,7 +1,7 @@
 # Модель данных
 
 Стек: Django (Python) + SQLite. Модели описаны в коде:
-`MCIKIT/users/models.py`, `MCIKIT/add_event/models.py`;
+`MCIKIT/backend/users/models.py`, `MCIKIT/backend/add_event/models.py`;
 ER-диаграмма: [docs/data/ER.png](data/ER.png).
 
 ## Сущности и поля

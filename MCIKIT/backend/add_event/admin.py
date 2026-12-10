@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.db.models import Avg
 
-from users.admin import EventOrganizerInline
+from backend.users.admin import EventOrganizerInline
 
 from .models import Choice, Event, EventRating, ExtraInfo
 

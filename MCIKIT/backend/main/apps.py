@@ -1,6 +1,7 @@
 from django.apps import AppConfig
 
 
-class AddEventConfig(AppConfig):
+class MainConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
-    name = "add_event"
+    name = "backend.main"
+    label = "main"

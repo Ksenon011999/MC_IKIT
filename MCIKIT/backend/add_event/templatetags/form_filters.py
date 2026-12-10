@@ -42,7 +42,7 @@ def startswith(text, starts):
 @register.filter
 def get_user_answers(extra_infos, user):
     """Получает все ответы пользователя на дополнительные вопросы"""
-    from add_event.models import UserAnswer
+    from backend.add_event.models import UserAnswer
 
     answers = UserAnswer.objects.filter(user=user, extra_info__in=extra_infos).select_related(
         "extra_info"

@@ -44,10 +44,10 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "main.apps.MainConfig",
-    "users.apps.UsersConfig",
-    "start_page.apps.StartPageConfig",
-    "add_event.apps.AddEventConfig",
+    "backend.main.apps.MainConfig",
+    "backend.users.apps.UsersConfig",
+    "backend.start_page.apps.StartPageConfig",
+    "backend.add_event.apps.AddEventConfig",
 ]
 
 MIDDLEWARE = [
@@ -65,7 +65,7 @@ ROOT_URLCONF = "MCIKIT.urls"
 TEMPLATES = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [BASE_DIR / "templates"],
+        "DIRS": [BASE_DIR / "frontend" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -141,7 +141,7 @@ LOGOUT_REDIRECT_URL = "start_page"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
 STATICFILES_DIRS = [
-    BASE_DIR / "static",
+    BASE_DIR / "frontend" / "static",
 ]
 
 AUTH_USER_MODEL = "users.User"
