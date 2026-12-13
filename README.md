@@ -26,12 +26,14 @@
 │   ├── adr/               # Журнал архитектурных решений
 │   ├── module4/           # Отчёты по качеству кода
 │   ├── module5/           # Миграции и слои frontend/backend
+│   ├── api/               # OpenAPI, changelog, описание API
 │   └── team_roles.md      # Роли и зоны ответственности
 ├── MCIKIT/                # Django-проект
 │   ├── MCIKIT/            # Настройки и корневые URL
 │   ├── backend/           # Backend-слой: приложения Django
 │   │   ├── users/
 │   │   ├── add_event/
+│   │   ├── api/           # REST API /api/v1/
 │   │   ├── main/
 │   │   └── start_page/
 │   ├── frontend/          # Frontend-слой: шаблоны и статика
@@ -86,3 +88,15 @@
 
 - [Проверка необходимости миграции](docs/module5/migration_check.md)
 - [Разделение на слои frontend/backend](docs/module5/architecture_layers.md)
+
+## Практическая работа №6. REST API
+
+После запуска сервера Swagger UI доступен по адресу
+`http://127.0.0.1:8000/api/docs/`, исходный контракт — по адресу
+`http://127.0.0.1:8000/api/schema/`.
+
+- [Спецификация OpenAPI 3.0](docs/api/openapi.yaml)
+- [Архитектура API, права и результаты ревью](docs/api/README.md)
+- [Примеры вызовов curl](docs/api/curl.md)
+- [Журнал изменений API](docs/api/changelog.md)
+- [ADR 005. Стиль и контракт API](docs/adr/005_api_style.md)

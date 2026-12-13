@@ -19,6 +19,9 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import TemplateView
+
+from backend.api.docs import openapi_schema
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -27,6 +30,13 @@ urlpatterns = [
     path("", include("backend.start_page.urls")),
     path("accounts", include("django.contrib.auth.urls")),
     path("add_event/", include("backend.add_event.urls", namespace="add_events")),
+    path("api/v1/", include("backend.api.urls", namespace="api")),
+    path("api/schema/", openapi_schema, name="api-schema"),
+    path(
+        "api/docs/",
+        TemplateView.as_view(template_name="api/swagger_ui.html"),
+        name="api-docs",
+    ),
 ]
 
 if settings.DEBUG:

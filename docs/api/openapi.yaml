@@ -1,0 +1,1066 @@
+openapi: 3.0.3
+
+info:
+  title: MC IKIT API
+  version: 1.0.0
+  description: |
+    REST API афиши молодёжного центра ИКИТ СФУ.
+
+    API переиспользует существующие модели и правила Django-проекта:
+    мероприятия, отзывы, регистрации и пользователи. Контракт версионируется
+    через путь `/api/v1/` и не меняет HTML-маршруты приложения.
+
+    Аутентификация — статический API-ключ в заголовке `X-API-Key`.
+    Все ошибки возвращаются в формате RFC 9457 (`application/problem+json`).
+  contact:
+    name: MC IKIT team
+
+servers:
+  - url: /api/v1
+    description: Текущий сервер (используется Swagger UI)
+  - url: http://127.0.0.1:8000/api/v1
+    description: Локальная разработка
+  - url: https://mc-ikit.example/api/v1
+    description: Пример production-адреса
+
+tags:
+  - name: Events
+    description: Мероприятия
+  - name: Reviews
+    description: Отзывы и оценки мероприятий
+  - name: Registrations
+    description: Регистрация участников
+  - name: Users
+    description: Пользователи и организаторы
+
+security:
+  - ApiKeyAuth: []
+
+paths:
+  /events/:
+    get:
+      tags: [Events]
+      summary: Получить список мероприятий
+      operationId: listEvents
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Place'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/RegistrationClosed'
+        - $ref: '#/components/parameters/Organizer'
+        - $ref: '#/components/parameters/Ordering'
+      responses:
+        '200':
+          description: Постраничный список мероприятий
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEvents'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags: [Events]
+      summary: Создать мероприятие
+      description: |
+        Доступно пользователям с ролью `pro_user` или `super_user`.
+        Создатель автоматически становится организатором мероприятия.
+      operationId: createEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWrite'
+            examples:
+              minimal:
+                value:
+                  title: Хакатон ИКИТ
+                  description: Соревнование по программированию
+                  place: Корпус ИКИТ, ауд. 3-21
+                  date: '2026-05-15'
+                  time: '18:30:00'
+                  max_members: 40
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventMultipart'
+      responses:
+        '201':
+          description: Мероприятие создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /events/{event_id}/:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      tags: [Events]
+      summary: Получить мероприятие
+      operationId: getEvent
+      responses:
+        '200':
+          description: Мероприятие
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Events]
+      summary: Полностью обновить мероприятие
+      description: Доступно только организаторам мероприятия.
+      operationId: replaceEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventWrite'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventMultipart'
+      responses:
+        '200':
+          description: Мероприятие обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags: [Events]
+      summary: Частично обновить мероприятие
+      description: Доступно только организаторам мероприятия.
+      operationId: updateEvent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventPatch'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventPatchMultipart'
+      responses:
+        '200':
+          description: Мероприятие обновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags: [Events]
+      summary: Удалить мероприятие
+      description: Доступно только организаторам мероприятия.
+      operationId: deleteEvent
+      responses:
+        '204':
+          description: Мероприятие удалено
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/{event_id}/reviews/:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      tags: [Reviews]
+      summary: Получить отзывы мероприятия
+      operationId: listEventReviews
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Постраничный список отзывов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedReviews'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Reviews]
+      summary: Оставить отзыв
+      description: |
+        Отзыв можно оставить только на прошедшее мероприятие.
+        Один пользователь может оставить один отзыв на мероприятие.
+      operationId: createEventReview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewWrite'
+            examples:
+              review:
+                value:
+                  rating: 5
+                  likes: Отличная организация
+                  dislikes: Было мало времени
+      responses:
+        '201':
+          description: Отзыв создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /reviews/{review_id}/:
+    parameters:
+      - $ref: '#/components/parameters/ReviewId'
+    get:
+      tags: [Reviews]
+      summary: Получить отзыв
+      operationId: getReview
+      responses:
+        '200':
+          description: Отзыв
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [Reviews]
+      summary: Полностью обновить отзыв
+      description: Доступно автору отзыва или организатору мероприятия.
+      operationId: replaceReview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewWrite'
+      responses:
+        '200':
+          description: Отзыв обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    patch:
+      tags: [Reviews]
+      summary: Частично обновить отзыв
+      description: Доступно автору отзыва или организатору мероприятия.
+      operationId: updateReview
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewPatch'
+      responses:
+        '200':
+          description: Отзыв обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags: [Reviews]
+      summary: Удалить отзыв
+      description: Доступно автору отзыва или организатору мероприятия.
+      operationId: deleteReview
+      responses:
+        '204':
+          description: Отзыв удалён
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /events/{event_id}/registrations/:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      tags: [Registrations]
+      summary: Получить участников мероприятия
+      description: Доступно организаторам мероприятия.
+      operationId: listEventRegistrations
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Постраничный список регистраций
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRegistrations'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [Registrations]
+      summary: Зарегистрировать текущего пользователя
+      description: |
+        Регистрация доступна, пока она открыта и есть свободные места.
+        Для мероприятий с дополнительными вопросами используется веб-форма.
+      operationId: createEventRegistration
+      responses:
+        '201':
+          description: Пользователь зарегистрирован
+          headers:
+            Location:
+              description: Ссылка на созданную регистрацию
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /events/{event_id}/registrations/{user_id}/:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/UserId'
+    put:
+      tags: [Registrations]
+      summary: Идемпотентно зарегистрировать пользователя
+      description: |-
+        Создаёт регистрацию пользователя `user_id` или возвращает уже
+        существующую. Пользователь может регистрировать только себя.
+        Повторный запрос с теми же параметрами не создаёт дубль и возвращает
+        `200` вместо `201`.
+      operationId: putEventRegistration
+      responses:
+        '201':
+          description: Регистрация создана
+          headers:
+            Location:
+              description: Ссылка на регистрацию
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '200':
+          description: Пользователь уже был зарегистрирован
+          headers:
+            Location:
+              description: Ссылка на регистрацию
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Registration'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags: [Registrations]
+      summary: Отменить регистрацию
+      description: |
+        Пользователь может отменить свою регистрацию. Организатор может
+        отменить регистрацию любого участника.
+      operationId: deleteEventRegistration
+      responses:
+        '204':
+          description: Регистрация отменена
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /users/:
+    get:
+      tags: [Users]
+      summary: Получить список пользователей
+      operationId: listUsers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/Role'
+      responses:
+        '200':
+          description: Постраничный список пользователей
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUsers'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /users/{user_id}/:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Users]
+      summary: Получить пользователя
+      operationId: getUser
+      responses:
+        '200':
+          description: Пользователь
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserBrief'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: |
+        Статический API-ключ из переменной окружения `API_KEY`.
+        Ключ привязан к пользователю `API_KEY_USERNAME`.
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Номер страницы (с 1)
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PageSize:
+      name: page_size
+      in: query
+      description: Размер страницы
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Search:
+      name: search
+      in: query
+      description: Поиск по названию, описанию, месту или пользователю
+      schema:
+        type: string
+        minLength: 1
+    Place:
+      name: place
+      in: query
+      description: Фильтр по месту проведения (вхождение подстроки)
+      schema:
+        type: string
+    DateFrom:
+      name: date_from
+      in: query
+      description: Начало диапазона дат мероприятия
+      schema:
+        type: string
+        format: date
+    DateTo:
+      name: date_to
+      in: query
+      description: Конец диапазона дат мероприятия
+      schema:
+        type: string
+        format: date
+    RegistrationClosed:
+      name: registration_closed
+      in: query
+      description: Фильтр по состоянию регистрации
+      schema:
+        type: boolean
+    Organizer:
+      name: organizer
+      in: query
+      description: Идентификатор организатора
+      schema:
+        type: integer
+        minimum: 1
+    Ordering:
+      name: ordering
+      in: query
+      description: Сортировка списка мероприятий
+      schema:
+        type: string
+        enum: [date, '-date', title, '-title']
+        default: '-date'
+    Role:
+      name: role
+      in: query
+      description: Фильтр по роли пользователя
+      schema:
+        type: string
+        enum: [user, pro_user, super_user]
+    EventId:
+      name: event_id
+      in: path
+      required: true
+      description: Идентификатор мероприятия
+      schema:
+        type: integer
+        minimum: 1
+    ReviewId:
+      name: review_id
+      in: path
+      required: true
+      description: Идентификатор отзыва
+      schema:
+        type: integer
+        minimum: 1
+    UserId:
+      name: user_id
+      in: path
+      required: true
+      description: Идентификатор пользователя
+      schema:
+        type: integer
+        minimum: 1
+
+  schemas:
+    UserBrief:
+      type: object
+      description: Краткая информация о пользователе
+      required: [id, username, name, group, role]
+      properties:
+        id:
+          type: integer
+          example: 7
+        username:
+          type: string
+          example: ivanov
+        name:
+          type: string
+          description: ФИО пользователя
+          example: Иванов Иван
+        group:
+          type: string
+          description: Учебная группа
+          example: ИКИТ-21
+        role:
+          type: string
+          enum: [user, pro_user, super_user]
+          example: user
+    Choice:
+      type: object
+      required: [id, value]
+      properties:
+        id:
+          type: integer
+          example: 3
+        value:
+          type: string
+          example: Вариант 1
+    Question:
+      type: object
+      description: Дополнительный вопрос мероприятия
+      required: [id, field_type]
+      properties:
+        id:
+          type: integer
+          example: 5
+        question:
+          type: string
+          nullable: true
+          example: Почему хотите участвовать?
+        field_type:
+          type: string
+          enum: [text, choice, team]
+          example: text
+        allow_multiple:
+          type: boolean
+          example: false
+        min_team_size:
+          type: integer
+          nullable: true
+          example: null
+        max_team_size:
+          type: integer
+          nullable: true
+          example: null
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+    Event:
+      type: object
+      required:
+        - id
+        - title
+        - description
+        - place
+        - date
+        - time
+        - max_members
+        - registration_closed
+        - registered_count
+        - average_rating
+        - organizers
+        - questions
+      properties:
+        id:
+          type: integer
+          example: 12
+        title:
+          type: string
+          example: Хакатон ИКИТ
+        description:
+          type: string
+          example: Соревнование по программированию
+        place:
+          type: string
+          example: Корпус ИКИТ, ауд. 3-21
+        date:
+          type: string
+          format: date
+          example: '2026-05-15'
+        time:
+          type: string
+          format: time
+          example: '18:30:00'
+        photo:
+          type: string
+          format: uri
+          nullable: true
+          example: http://127.0.0.1:8000/media/event.jpg
+        max_members:
+          type: integer
+          minimum: 0
+          example: 40
+        registration_closed:
+          type: boolean
+          example: false
+        registered_count:
+          type: integer
+          minimum: 0
+          example: 12
+        average_rating:
+          type: number
+          format: float
+          example: 4.6
+        organizers:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserBrief'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+    EventWrite:
+      type: object
+      required: [title, description, place, date, time]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          example: Хакатон ИКИТ
+        description:
+          type: string
+          minLength: 1
+          example: Соревнование по программированию
+        place:
+          type: string
+          minLength: 1
+          example: Корпус ИКИТ, ауд. 3-21
+        date:
+          type: string
+          format: date
+          example: '2026-05-15'
+        time:
+          type: string
+          format: time
+          example: '18:30:00'
+        max_members:
+          type: integer
+          minimum: 0
+          default: 0
+          example: 40
+        registration_closed:
+          type: boolean
+          default: false
+        organizer_ids:
+          type: array
+          description: Идентификаторы дополнительных организаторов (ProUser)
+          items:
+            type: integer
+          example: [8, 9]
+    EventMultipart:
+      allOf:
+        - $ref: '#/components/schemas/EventWrite'
+        - type: object
+          properties:
+            photo:
+              type: string
+              format: binary
+              nullable: true
+              description: Файл изображения
+    EventPatch:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+        description:
+          type: string
+          minLength: 1
+        place:
+          type: string
+          minLength: 1
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          format: time
+        max_members:
+          type: integer
+          minimum: 0
+        registration_closed:
+          type: boolean
+        organizer_ids:
+          type: array
+          items:
+            type: integer
+    EventPatchMultipart:
+      allOf:
+        - $ref: '#/components/schemas/EventPatch'
+        - type: object
+          properties:
+            photo:
+              type: string
+              format: binary
+              nullable: true
+    Review:
+      type: object
+      required: [id, event, user, rating, created_at]
+      properties:
+        id:
+          type: integer
+          example: 31
+        event:
+          type: integer
+          example: 12
+        user:
+          $ref: '#/components/schemas/UserBrief'
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+        likes:
+          type: string
+          nullable: true
+          example: Отличная организация
+        dislikes:
+          type: string
+          nullable: true
+          example: Мало времени
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-05-16T10:15:00+07:00'
+    ReviewWrite:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          example: 5
+        likes:
+          type: string
+          nullable: true
+          example: Отличная организация
+        dislikes:
+          type: string
+          nullable: true
+          example: Мало времени
+    ReviewPatch:
+      type: object
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        likes:
+          type: string
+          nullable: true
+        dislikes:
+          type: string
+          nullable: true
+    Registration:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: '#/components/schemas/UserBrief'
+    PaginatedEvents:
+      type: object
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          example: 42
+        next:
+          type: string
+          format: uri
+          nullable: true
+          example: http://127.0.0.1:8000/api/v1/events/?page=2
+        previous:
+          type: string
+          format: uri
+          nullable: true
+          example: null
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+    PaginatedReviews:
+      type: object
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          example: 3
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Review'
+    PaginatedRegistrations:
+      type: object
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          example: 12
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Registration'
+    PaginatedUsers:
+      type: object
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          example: 25
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserBrief'
+    Problem:
+      type: object
+      description: Ошибка в формате RFC 9457
+      required: [type, title, status, detail]
+      properties:
+        type:
+          type: string
+          format: uri
+          example: https://mc-ikit.example/problems/not-found
+        title:
+          type: string
+          example: Not Found
+        status:
+          type: integer
+          example: 404
+        detail:
+          type: string
+          example: No Event matches the given query.
+        instance:
+          type: string
+          format: uri
+          example: /api/v1/events/999/
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          required: [errors]
+          properties:
+            errors:
+              type: object
+              description: Ошибки по полям запроса
+              additionalProperties: true
+              example:
+                date: ['Expected an ISO date in YYYY-MM-DD format.']
+
+  responses:
+    BadRequest:
+      description: Некорректный запрос
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Аутентификация не пройдена
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+          example: X-API-Key
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Forbidden:
+      description: Недостаточно прав
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Ресурс не найден
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Конфликт состояния ресурса
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    UnprocessableEntity:
+      description: Нарушены правила валидации
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ValidationProblem'
+    UnsupportedMediaType:
+      description: Неподдерживаемый Content-Type
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

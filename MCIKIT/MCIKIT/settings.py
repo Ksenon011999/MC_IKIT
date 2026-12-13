@@ -17,6 +17,35 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _load_env_file(path):
+    """Load simple KEY=VALUE pairs from a local .env file.
+
+    Values already present in the real environment keep priority.
+    """
+
+    if not path.is_file():
+        return
+
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip().lstrip("\ufeff")
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :]
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        if key:
+            os.environ.setdefault(key, value)
+
+
+# The repository keeps .env.example at the root; BASE_DIR/.env is also accepted.
+_load_env_file(BASE_DIR.parent / ".env")
+_load_env_file(BASE_DIR / ".env")
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
@@ -48,6 +77,7 @@ INSTALLED_APPS = [
     "backend.users.apps.UsersConfig",
     "backend.start_page.apps.StartPageConfig",
     "backend.add_event.apps.AddEventConfig",
+    "backend.api.apps.ApiConfig",
 ]
 
 MIDDLEWARE = [
@@ -61,6 +91,28 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = "MCIKIT.urls"
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "backend.api.authentication.APIKeyAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    "DEFAULT_PAGINATION_CLASS": "backend.api.pagination.StandardResultsSetPagination",
+    "PAGE_SIZE": 20,
+    "EXCEPTION_HANDLER": "backend.api.exceptions.problem_exception_handler",
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+    ],
+}
+
+# API access is disabled until a key and its Django user are configured.
+API_KEY = os.getenv("API_KEY", "")
+API_KEY_USERNAME = os.getenv("API_KEY_USERNAME", "")
+
+# The same contract is used by Swagger UI, validation and technical review.
+OPENAPI_SCHEMA_PATH = BASE_DIR.parent / "docs" / "api" / "openapi.yaml"
 
 TEMPLATES = [
     {
