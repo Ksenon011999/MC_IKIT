@@ -93,7 +93,8 @@
 | `ordering` | enum | `date`, `-date`, `title`, `-title`; по умолчанию `-date` |
 | `page`, `page_size` | integer | страница с 1; размер 1–100, по умолчанию 20 |
 
-Некорректная дата, boolean, `ordering` или `role` возвращают `422`.
+Некорректная дата, boolean, `ordering`, `role` или `page_size` (не целое,
+меньше 1 или больше 100) возвращают `422`.
 
 ### Пользователи
 

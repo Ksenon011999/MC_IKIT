@@ -539,7 +539,9 @@ components:
     PageSize:
       name: page_size
       in: query
-      description: Размер страницы
+      description: |
+        Размер страницы от 1 до 100. Значение вне диапазона или не целое
+        число возвращает `422`.
       schema:
         type: integer
         minimum: 1

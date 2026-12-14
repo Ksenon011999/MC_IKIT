@@ -103,6 +103,31 @@ class APITests(TestCase):
         self.assertEqual(response.status_code, 422)
         self.assertIn("errors", response.data)
 
+    def test_page_size_above_maximum_returns_422_problem(self):
+        response = self.client.get("/api/v1/events/", {"page_size": 101})
+
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("application/problem+json", response["Content-Type"])
+        self.assertEqual(response.data["status"], 422)
+        self.assertIn("page_size", response.data["errors"])
+
+    def test_page_size_invalid_values_return_422(self):
+        for page_size in (0, -1, "abc", "1.5", ""):
+            with self.subTest(page_size=page_size):
+                response = self.client.get("/api/v1/events/", {"page_size": page_size})
+
+                self.assertEqual(response.status_code, 422)
+                self.assertIn("page_size", response.data["errors"])
+
+    def test_page_size_boundaries_are_accepted(self):
+        response = self.client.get("/api/v1/events/", {"page_size": 100})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["results"]), 2)
+
+        response = self.client.get("/api/v1/events/", {"page_size": 1})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data["results"]), 1)
+
     def test_event_create_as_pro_user(self):
         response = self.client.post(
             "/api/v1/events/",
