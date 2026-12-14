@@ -18,3 +18,13 @@
 Всего 90 записей. Служебные данные Django созданы, предметные данные отсутствуют. Отдельная загрузка seed-данных не подтверждена. Требуемая методичкой последовательность 001_create_tables / 002_add_constraints / 003_seed_data не реализована в проверяемой версии.
 
 Скриншоты для загрузки: screenshots/01_migrations_success.png, 05_seed_data.png.
+
+## Повторная проверка (15.12.2026)
+
+Версия ef2230b, Python 3.12.14. Создан новый временный каталог через mktemp -d и модуль db_retest_settings, импортирующий MCIKIT.settings и заменяющий DATABASES["default"]["NAME"] на временный retest.sqlite3. Выполнено:
+
+```bash
+python manage.py migrate --settings=db_retest_settings
+```
+
+32 миграции применены успешно, включая add_event.0012 и users.0002 с новыми CHECK. Рабочая БД не изменялась. Повторные migrate --check, makemigrations --check и подсчёт seed-данных на этой версии не выполнялись.
