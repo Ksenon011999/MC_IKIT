@@ -23,3 +23,26 @@ class TeamLimitsTests(SimpleTestCase):
 
     def test_missing_maximum(self):
         self.assertFalse(self.form(2, '').is_valid())
+
+
+from types import SimpleNamespace
+from unittest.mock import patch
+from .forms import UserAnswerForm
+
+
+class TeamRegistrationTests(SimpleTestCase):
+    def test_captain_alone_below_minimum(self):
+        info = SimpleNamespace(id=1, field_type='team',
+                               min_team_size=2, max_team_size=4)
+        with patch('add_event.forms.ExtraInfo.objects.get', return_value=info):
+            form = UserAnswerForm(data={'team_name_1': 'Team'},
+                                  extra_infos=[info])
+            self.assertFalse(form.is_valid())
+
+    def test_captain_alone_at_minimum(self):
+        info = SimpleNamespace(id=1, field_type='team',
+                               min_team_size=1, max_team_size=4)
+        with patch('add_event.forms.ExtraInfo.objects.get', return_value=info):
+            form = UserAnswerForm(data={'team_name_1': 'Team'},
+                                  extra_infos=[info])
+            self.assertTrue(form.is_valid())
