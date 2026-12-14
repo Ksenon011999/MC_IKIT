@@ -1,0 +1,33 @@
+name: API contract
+
+on:
+  pull_request:
+    branches: [main, feature/15-API]
+  push:
+    branches: [main, feature/15-API]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-api:
+    runs-on: ubuntu-latest
+    env:
+      DJANGO_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements
+            requirements-dev.txt
+      - run: python -m pip install -r requirements-dev.txt
+      - name: Validate OpenAPI contract
+        run: python -m openapi_spec_validator docs/api/openapi.yaml
+      - name: Run existing API tests on the Django test database
+        run: python -m pytest MCIKIT/backend/api -q

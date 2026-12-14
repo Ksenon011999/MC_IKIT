@@ -1,0 +1,8 @@
+GET /api/docs/ -> 200 text/html
+GET /api/schema/ -> 200 application/yaml
+GET /api/v1/events/ -> 200 application/json
+GET /api/v1/events/ -> 401 application/problem+json
+{"type": "https://mc-ikit.example/problems/unauthorized", "title": "Unauthorized", "status": 401, "detail": "Authentication credentials were not provided."}
+POST /api/v1/events/ -> 403 application/problem+json
+{"type": "https://mc-ikit.example/problems/forbidden", "title": "Forbidden", "status": 403, "detail": "ProUser or SuperUser role is required."}
+Swagger UI rendered 18 operations in Chromium
