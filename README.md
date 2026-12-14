@@ -86,3 +86,6 @@
 
 - [Проверка необходимости миграции](docs/module5/migration_check.md)
 - [Разделение на слои frontend/backend](docs/module5/architecture_layers.md)
+- [Распределение ответственности и критерии приёмки](docs/module5/coordination.md)
+- [Резервное копирование и RPO/RTO](docs/module5/backup_instructions.md)
+- [Проверка восстановления SQLite](docs/module5/backup_check.md)

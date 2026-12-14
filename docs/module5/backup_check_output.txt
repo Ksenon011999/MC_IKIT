@@ -1,0 +1,24 @@
+System check identified no issues (0 silenced).
+No changes detected
+Operations to perform:
+  Apply all migrations: add_event, admin, auth, contenttypes, sessions, users
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+Локальная копия: 20261214T114438527952Z-full
+Вторая копия передана: 20261214T114438527952Z-full
+Локальная копия: 20261214T114438907643Z-diff
+Вторая копия передана: 20261214T114438907643Z-diff
+  "backup_id": "20261214T114438527952Z-full",
+  "schema_sha256": "6dc7b7f1faf689f4469951d334b8745f95a03cc37a91f8f14954e5d13f1dabe9",
+    "users_user": 0,
+  "backup_id": "20261214T114438907643Z-diff",
+  "schema_sha256": "6dc7b7f1faf689f4469951d334b8745f95a03cc37a91f8f14954e5d13f1dabe9",
+    "users_user": 1,
+real	0m0.180s
+Схема совпала, таблиц: 18, строк: 91
+Django видит восстановленного тестового пользователя.
+Занятый путь восстановления защищён.

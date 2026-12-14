@@ -1,0 +1,6 @@
+# User crontab for a dedicated Linux backup account. Times are in the host timezone.
+# Set the host timezone to Asia/Krasnoyarsk, or document the equivalent UTC times.
+# Prepare /var/lib/mcikit/backups on a separate disk, mode 0700, owned by this user.
+# Replace /srv/MC_IKIT if the application has another installation path.
+0 2 * * 0 umask 077; /usr/bin/flock -n /var/lib/mcikit/backups/.lock /usr/bin/python3 /srv/MC_IKIT/backup_module5.py backup --kind full --source /srv/MC_IKIT/MCIKIT/db.sqlite3 --local /var/lib/mcikit/backups --remote mcikit-crypt:module5 >> /var/lib/mcikit/backups/backup.log 2>&1
+0 2 * * 1-6 umask 077; /usr/bin/flock -n /var/lib/mcikit/backups/.lock /usr/bin/python3 /srv/MC_IKIT/backup_module5.py backup --kind diff --source /srv/MC_IKIT/MCIKIT/db.sqlite3 --local /var/lib/mcikit/backups --remote mcikit-crypt:module5 >> /var/lib/mcikit/backups/backup.log 2>&1
