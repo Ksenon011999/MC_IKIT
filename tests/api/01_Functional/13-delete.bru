@@ -1,0 +1,23 @@
+meta {
+  name: 13-delete
+  type: http
+  seq: 13
+}
+
+delete {
+  url: {{organizerUrl}}/events/{{eventId}}/
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{organizerKey}}
+}
+
+tests {
+  test("HTTP 204 and response checks", function() {
+    expect(res.getStatus()).to.equal(204);
+    const b = res.getBody();
+    
+  });
+}
