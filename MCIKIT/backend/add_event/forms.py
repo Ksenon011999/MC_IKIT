@@ -167,8 +167,8 @@ class UserAnswerForm(forms.Form):
                 team_members = value
                 extra_info = ExtraInfo.objects.get(id=info_id)
 
-                if not team_members:
-                    continue  # Если нет участников, переходим к следующему вопросу
+                # Пустой выбор означает, что капитан один, поэтому минимум
+                # размера команды всё равно нужно проверить.
                 if len(team_members) + 1 < (extra_info.min_team_size or 1):
                     raise forms.ValidationError(
                         f"В команде должно быть не менее {extra_info.min_team_size} участников (включая капитана)"
