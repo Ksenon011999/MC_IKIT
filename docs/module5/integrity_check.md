@@ -19,3 +19,15 @@
 Схема содержит 18 прикладных и служебных таблиц без sqlite_sequence. Сверка с согласованной ER-диаграммой не завершена: актуальный артефакт не установлен. Полный аудит индексов не выполнен.
 
 Скриншоты для загрузки: screenshots/02_integrity_constraints.png, 03_delete_constraints.png, 04_business_constraints.png.
+
+## Ретест ограничений (15.12.2026)
+
+Версия ef2230b, временная SQLite БД, настройки db_retest_settings. Через connection.introspection.get_constraints подтверждены CHECK eventrating_rating_between_1_and_5, extrainfo_team_sizes_valid, users_user_role_valid.
+
+| Поле | Отклонены (IntegrityError) | Приняты |
+|---|---|---|
+| rating | 0, 6 | 1, 5 |
+| min_team_size, max_team_size | (5,2), (0,5), (1,0) | (2,2), (1,5), (NULL,NULL) |
+| role | invalid, пустая строка | user, pro_user, super_user |
+
+Все 15 проверок PASS. Записи выполнялись через ORM внутри atomic с откатом успешных проб. DB-01–04 исправлены. Дополнительные скриншоты не приложены.
