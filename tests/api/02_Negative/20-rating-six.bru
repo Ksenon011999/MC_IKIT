@@ -1,0 +1,30 @@
+meta {
+  name: 20-rating-six
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{studentUrl}}/events/1/reviews/
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{studentKey}}
+  Content-Type: application/json
+}
+
+body:json {
+{
+  "rating": 6
+}
+}
+
+tests {
+  test("HTTP 422 and response checks", function() {
+    expect(res.getStatus()).to.equal(422);
+    const b = res.getBody();
+    expect(b.type).to.be.a("string"); expect(b.title).to.be.a("string"); expect(b.status).to.equal(422); expect(b.detail).to.be.a("string"); expect(res.getHeader("content-type")).to.include("application/problem+json"); expect(b.errors).to.be.an("object"); 
+  });
+}
