@@ -1,0 +1,23 @@
+meta {
+  name: 30-other-registration
+  type: http
+  seq: 30
+}
+
+put {
+  url: {{studentUrl}}/events/1/registrations/3/
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{studentKey}}
+}
+
+tests {
+  test("HTTP 403 and response checks", function() {
+    expect(res.getStatus()).to.equal(403);
+    const b = res.getBody();
+    expect(b.type).to.be.a("string"); expect(b.title).to.be.a("string"); expect(b.status).to.equal(403); expect(b.detail).to.be.a("string"); expect(res.getHeader("content-type")).to.include("application/problem+json"); 
+  });
+}
