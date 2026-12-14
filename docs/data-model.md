@@ -43,3 +43,15 @@ ER-диаграмма: [docs/data/ER.png](data/ER.png).
 
 ### UserAnswer (`add_event.UserAnswer`)
 `user`, `extra_info`, `answer`, `is_team_captain`, `team_name`, `team_members` (M2M → User).
+
+## Ограничения целостности на уровне БД
+
+- `EventRating.rating`: `CHECK (rating >= 1 AND rating <= 5)`
+  (`eventrating_rating_between_1_and_5`).
+- `ExtraInfo`: `min_team_size` и `max_team_size` либо `NULL`, либо ≥ 1;
+  если заданы оба — `min_team_size <= max_team_size`
+  (`extrainfo_team_sizes_valid`).
+- `User.role`: `CHECK (role IN ('user', 'pro_user', 'super_user'))`
+  (`users_user_role_valid`).
+
+Ограничения добавлены миграциями `add_event.0012` и `users.0002`.

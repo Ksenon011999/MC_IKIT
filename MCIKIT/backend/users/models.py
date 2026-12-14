@@ -19,6 +19,14 @@ class User(AbstractUser):
         max_length=10, choices=USER_ROLES, default="user", verbose_name="Роль пользователя"
     )
 
+    class Meta(AbstractUser.Meta):
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(role__in=["user", "pro_user", "super_user"]),
+                name="users_user_role_valid",
+            )
+        ]
+
     def is_pro_user(self):
         """Проверяет, является ли пользователь ProUser"""
         return self.role in ["pro_user", "super_user"]

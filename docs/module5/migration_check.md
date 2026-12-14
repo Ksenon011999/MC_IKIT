@@ -149,3 +149,16 @@ python manage.py migrate --check
 
 Если первая команда сообщает `No changes detected`, а вторая завершается с
 кодом `0`, миграция не нужна.
+
+## 7. Обновление после разбора дефектов БД (14.12.2026)
+
+Ревью дефектов из PR #27 показало, что правила `EventRating.rating`,
+`ExtraInfo.min_team_size/max_team_size` и `User.role` проверялись только в
+формах и представлениях, а не в схеме БД. Поэтому в `Meta.constraints` были
+добавлены `CheckConstraint`, и миграция понадобилась:
+
+- `add_event.0012_eventrating_eventrating_rating_between_1_and_5_and_more`;
+- `users.0002_user_users_user_role_valid`.
+
+Обе миграции применены к рабочей базе. Подробный разбор — в
+[defect_review.md](defect_review.md).

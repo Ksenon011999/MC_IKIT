@@ -345,6 +345,67 @@ def event_detail_view(request, pk):
     return render(request, "events/event_detail_view.html", context)
 
 
+class RegistrationConflict(Exception):
+    """Регистрация отклонена: закрыта, дубль или нет свободных мест."""
+
+    def __init__(self, message, level=messages.ERROR):
+        super().__init__(message)
+        self.level = level
+
+
+def _register_user(event_id, user, team_registrations, answers):
+    """Сохраняет регистрацию одной транзакцией под блокировкой мероприятия.
+
+    ``select_for_update`` блокирует строку мероприятия, поэтому проверка
+    свободных мест и запись участников выполняются атомарно: параллельный
+    запрос не может занять то же последнее место.
+    """
+
+    with transaction.atomic():
+        event = Event.objects.select_for_update().get(pk=event_id)
+
+        if event.registration_closed:
+            raise RegistrationConflict("Регистрация закрыта")
+        if event.is_user_registered(user):
+            raise RegistrationConflict(
+                "Вы уже зарегистрированы на это мероприятие", level=messages.INFO
+            )
+
+        candidate_ids = {user.pk}
+        for _, _, team_members in team_registrations:
+            candidate_ids.update(member.pk for member in team_members)
+
+        registered_ids = set(event.users_members.values_list("pk", flat=True))
+        new_participant_ids = candidate_ids - registered_ids
+        if not event.has_free_slots(len(new_participant_ids)):
+            raise RegistrationConflict("Достигнут лимит участников")
+
+        event.users_members.add(user)
+
+        for extra_info, team_name, team_members in team_registrations:
+            all_team_members = [user, *team_members]
+            captain_answer = UserAnswer.objects.create(
+                user=user,
+                extra_info=extra_info,
+                is_team_captain=True,
+                team_name=team_name,
+            )
+            captain_answer.team_members.set(all_team_members)
+
+            for member in team_members:
+                event.users_members.add(member)
+                member_answer = UserAnswer.objects.create(
+                    user=member,
+                    extra_info=extra_info,
+                    is_team_captain=False,
+                    team_name=team_name,
+                )
+                member_answer.team_members.set(all_team_members)
+
+        for extra_info, answer in answers:
+            UserAnswer.objects.create(user=user, extra_info=extra_info, answer=answer)
+
+
 @login_required
 def event_register(request, pk):
     event = get_object_or_404(Event, pk=pk)
@@ -353,6 +414,8 @@ def event_register(request, pk):
     if request.method != "POST":
         return detail_url
 
+    # Быстрые проверки нужны только для понятного ответа: окончательные
+    # проверки повторяются под блокировкой в _register_user.
     if event.registration_closed:
         messages.error(request, "Регистрация закрыта")
         return detail_url
@@ -365,12 +428,16 @@ def event_register(request, pk):
         messages.error(request, "Достигнут лимит участников")
         return detail_url
 
-    extra_infos = event.extra_info.all()
+    extra_infos = list(event.extra_info.all())
 
     # Без дополнительных вопросов регистрация выполняется одним действием.
-    if not extra_infos.exists():
-        event.users_members.add(request.user)
-        messages.success(request, "Вы успешно зарегистрировались на мероприятие")
+    if not extra_infos:
+        try:
+            _register_user(event.pk, request.user, [], [])
+        except RegistrationConflict as exc:
+            messages.add_message(request, exc.level, str(exc))
+        else:
+            messages.success(request, "Вы успешно зарегистрировались на мероприятие")
         return detail_url
 
     if request.headers.get("X-Requested-With") != "XMLHttpRequest":
@@ -381,9 +448,8 @@ def event_register(request, pk):
     if not form.is_valid():
         return JsonResponse({"errors": form.errors}, status=400)
 
-    # Валидируем команды и вместимость до любых изменений в БД.
+    # Валидируем команды до открытия транзакции.
     team_registrations = []
-    candidate_ids = {request.user.pk}
     for extra_info in extra_infos:
         if extra_info.field_type != "team":
             continue
@@ -415,48 +481,20 @@ def event_register(request, pk):
                 status=400,
             )
 
-        candidate_ids.update(member.pk for member in team_members)
         team_registrations.append((extra_info, team_name, team_members))
 
-    registered_ids = set(event.users_members.values_list("pk", flat=True))
-    new_participant_ids = candidate_ids - registered_ids
-    if not event.has_free_slots(len(new_participant_ids)):
-        return JsonResponse({"error": "Достигнут лимит участников"}, status=400)
+    answers = []
+    for extra_info in extra_infos:
+        if extra_info.field_type == "team":
+            continue
+        answer = form.cleaned_data.get(f"extra_{extra_info.id}")
+        if answer:
+            answers.append((extra_info, _answer_to_text(answer)))
 
     try:
-        with transaction.atomic():
-            event.users_members.add(request.user)
-
-            for extra_info, team_name, team_members in team_registrations:
-                all_team_members = [request.user, *team_members]
-                captain_answer = UserAnswer.objects.create(
-                    user=request.user,
-                    extra_info=extra_info,
-                    is_team_captain=True,
-                    team_name=team_name,
-                )
-                captain_answer.team_members.set(all_team_members)
-
-                for member in team_members:
-                    event.users_members.add(member)
-                    member_answer = UserAnswer.objects.create(
-                        user=member,
-                        extra_info=extra_info,
-                        is_team_captain=False,
-                        team_name=team_name,
-                    )
-                    member_answer.team_members.set(all_team_members)
-
-            for extra_info in extra_infos:
-                if extra_info.field_type == "team":
-                    continue
-                answer = form.cleaned_data.get(f"extra_{extra_info.id}")
-                if answer:
-                    UserAnswer.objects.create(
-                        user=request.user,
-                        extra_info=extra_info,
-                        answer=_answer_to_text(answer),
-                    )
+        _register_user(event.pk, request.user, team_registrations, answers)
+    except RegistrationConflict as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
     except Exception:
         logger.exception(
             "Ошибка при регистрации пользователя %s на мероприятие %s", request.user.pk, event.pk

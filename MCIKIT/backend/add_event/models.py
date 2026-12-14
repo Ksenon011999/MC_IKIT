@@ -98,6 +98,12 @@ class EventRating(models.Model):
 
     class Meta:
         unique_together = ("user", "event")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(rating__gte=1, rating__lte=5),
+                name="eventrating_rating_between_1_and_5",
+            )
+        ]
 
     def __str__(self):
         return f"{self.user.Name_User} rated {self.event.title_event} with {self.rating}"
@@ -134,6 +140,22 @@ class ExtraInfo(models.Model):
         return self.is_team_question and (
             self.min_team_size is not None or self.max_team_size is not None
         )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    (models.Q(min_team_size__isnull=True) | models.Q(min_team_size__gte=1))
+                    & (models.Q(max_team_size__isnull=True) | models.Q(max_team_size__gte=1))
+                    & (
+                        models.Q(min_team_size__isnull=True)
+                        | models.Q(max_team_size__isnull=True)
+                        | models.Q(min_team_size__lte=models.F("max_team_size"))
+                    )
+                ),
+                name="extrainfo_team_sizes_valid",
+            )
+        ]
 
     def __str__(self):
         return f"{self.event.title_event} - {self.question}"
