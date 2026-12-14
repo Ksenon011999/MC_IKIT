@@ -1,0 +1,23 @@
+meta {
+  name: 15-not-found
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{organizerUrl}}/events/999999/
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{organizerKey}}
+}
+
+tests {
+  test("HTTP 404 and response checks", function() {
+    expect(res.getStatus()).to.equal(404);
+    const b = res.getBody();
+    expect(b.type).to.be.a("string"); expect(b.title).to.be.a("string"); expect(b.status).to.equal(404); expect(b.detail).to.be.a("string"); expect(res.getHeader("content-type")).to.include("application/problem+json");  
+  });
+}
