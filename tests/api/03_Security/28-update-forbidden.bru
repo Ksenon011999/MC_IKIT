@@ -1,0 +1,30 @@
+meta {
+  name: 28-update-forbidden
+  type: http
+  seq: 28
+}
+
+patch {
+  url: {{studentUrl}}/events/1/
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{studentKey}}
+  Content-Type: application/json
+}
+
+body:json {
+{
+  "title": "Forbidden"
+}
+}
+
+tests {
+  test("HTTP 403 and response checks", function() {
+    expect(res.getStatus()).to.equal(403);
+    const b = res.getBody();
+    expect(b.type).to.be.a("string"); expect(b.title).to.be.a("string"); expect(b.status).to.equal(403); expect(b.detail).to.be.a("string"); expect(res.getHeader("content-type")).to.include("application/problem+json"); 
+  });
+}
