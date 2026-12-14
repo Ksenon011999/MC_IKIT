@@ -1,0 +1,35 @@
+meta {
+  name: 08-repeat-put
+  type: http
+  seq: 8
+}
+
+put {
+  url: {{organizerUrl}}/events/{{eventId}}/
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{organizerKey}}
+  Content-Type: application/json
+}
+
+body:json {
+{
+  "title": "Bruno updated",
+  "description": "API testing",
+  "place": "IKIT",
+  "date": "2027-01-20",
+  "time": "15:00:00",
+  "max_members": 20
+}
+}
+
+tests {
+  test("HTTP 200 and response schema", function() {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b.id).to.be.a("number"); for (const k of ["title","description","place","date","time"]) expect(b[k]).to.be.a("string"); for (const k of ["max_members","registered_count","average_rating"]) expect(b[k]).to.be.a("number"); expect(b.registration_closed).to.be.a("boolean"); expect(b.organizers).to.be.an("array"); expect(b.questions).to.be.an("array"); expect(b.id).to.equal(Number(bru.getVar("eventId")));
+  });
+}
