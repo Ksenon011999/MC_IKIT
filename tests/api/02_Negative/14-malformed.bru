@@ -16,7 +16,7 @@ headers {
 }
 
 body:text {
-{broken
+  {broken
 }
 
 tests {
@@ -26,3 +26,4 @@ tests {
     expect(b.type).to.be.a("string"); expect(b.title).to.be.a("string"); expect(b.status).to.equal(400); expect(b.detail).to.be.a("string"); expect(res.getHeader("content-type")).to.include("application/problem+json");  
   });
 }
+
