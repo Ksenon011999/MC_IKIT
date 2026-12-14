@@ -1,10 +1,10 @@
-# API testing — MC_IKIT
+# Тестирование API — MC_IKIT
 
-Issue #28. Bruno CLI 4.4.0, Python 3.12.14, Django 5.1.6. Tested implementation: feature/15-API, commit 57462f8.
+Задача #28. Bruno CLI 4.4.0, Python 3.12.14, Django 5.1.6. Проверенная реализация: feature/15-API, коммит 57462f8.
 
-## Environment
+## Подготовка окружения
 
-Use the developer revision in a separate checkout with dependencies installed. Do not migrate the tracked database. From the directory containing manage.py, activate the Python environment and run:
+Используйте проверенную версию ветки разработчика в отдельной рабочей директории с установленными зависимостями. Не выполняйте миграции для базы данных, хранящейся в репозитории. В директории с manage.py активируйте окружение Python и выполните:
 
 ```bash
 export API_TEST_DIR=$(mktemp -d)
@@ -26,21 +26,21 @@ PY
 API_KEY=test-organizer-key API_KEY_USERNAME=api_organizer python manage.py runserver 127.0.0.1:8000 --settings=test_settings --noreload
 ```
 
-In a second terminal, set API_TEST_DIR to the same directory and PYTHONPATH as above, activate the environment and run from the same Django directory:
+Во втором терминале задайте тот же путь API_TEST_DIR и переменную PYTHONPATH аналогично первому терминалу, активируйте окружение Python и выполните из той же директории Django:
 
 ```bash
 API_KEY=test-student-key API_KEY_USERNAME=api_student python manage.py runserver 127.0.0.1:8001 --settings=test_settings --noreload
 ```
 
-Create the past event on the fresh database (expected ID 1, users IDs 1–3):
+В третьем терминале создайте прошедшее мероприятие в новой тестовой базе (ожидаемый ID мероприятия — 1, ID пользователей — 1–3):
 
 ```bash
 curl -i -X POST http://127.0.0.1:8000/api/v1/events/ -H 'X-API-Key: test-organizer-key' -H 'Content-Type: application/json' --data '{"title":"Past API Event","description":"Review testing","place":"IKIT","date":"2025-01-20","time":"15:00:00","max_members":20}'
 ```
 
-## Run
+## Запуск тестов
 
-Install Bruno CLI with npm install -g @usebruno/cli. From tests/api in the tester checkout:
+Установите Bruno CLI командой `npm install -g @usebruno/cli@4.4.0`. В директории tests/api ветки тестировщика выполните:
 
 ```bash
 bru run 01_Functional --env Local
@@ -48,12 +48,12 @@ bru run 02_Negative --env Local
 bru run 03_Security --env Local
 ```
 
-Run groups in this order: the negative duplicate-review test depends on the review created in the functional group. Recreate the temporary database and fixtures before a complete rerun. Keys in Local.bru are dummy local keys, not production credentials.
+Запускайте группы в указанном порядке: негативный тест повторного отзыва зависит от отзыва, созданного функциональным тестом. Перед полным повторным запуском заново создайте временную базу и тестовые данные. Ключи в Local.bru предназначены только для локального тестирования и не являются рабочими секретами.
 
-Manual malformed JSON verification:
+Ручная проверка некорректного JSON:
 
 ```bash
 curl -i -X POST http://127.0.0.1:8000/api/v1/events/ -H 'X-API-Key: test-organizer-key' -H 'Content-Type: application/json' --data-binary '{broken'
 ```
 
-Expected 400. Known Bruno serialization limitation and pagination discrepancy: see defects.md. The consolidated setup instructions above have not been independently rerun as a single procedure.
+Ожидаемый статус — 400. Ограничение сериализации Bruno и расхождение при пагинации описаны в defects.md. Инструкция составлена по выполненным шагам, но её полный повторный запуск с нуля пока не проверен.
