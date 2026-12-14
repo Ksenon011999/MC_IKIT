@@ -23,3 +23,25 @@
 backend/add_event/views.py содержит четыре transaction.atomic(): строки 61 (создание мероприятия, организаторов, вопросов), 180 (редактирование и организаторы), 427 (регистрация, команды, ответы), 526 (отмена регистрации и удаление связей). Обработка исключений при создании и регистрации расположена вне atomic. Проверка свободных мест при регистрации выполняется до atomic — потенциальная гонка DB-05. Полные интеграционные проверки отката обработчиков и конкурентной регистрации не проведены.
 
 Скриншоты для загрузки: screenshots/06_commit_rollback.png, 07_transaction_isolation.png, 08_autocommit.png.
+
+## Ретест DB-05 (15.12.2026)
+
+Версия ef2230b. В _register_user проверка вместимости повторяется внутри transaction.atomic() после select_for_update().
+
+```bash
+python manage.py test backend.add_event.tests.RegistrationTransactionTests --settings=db_retest_settings -v 2
+```
+
+Оба теста прошли (2/2, 0.112 с, OK). Проверена повторная проверка свободных мест внутри транзакции и имитация занятия места между проверками.
+
+Независимый эксперимент: отдельная файловая SQLite БД, мероприятие max_members=1, два разных пользователя, ThreadPoolExecutor(max_workers=2), Barrier(2) перед вызовом _register_user(event.pk, user, [], []), отдельные подключения потоков. После завершения проверен event.users_members.count().
+
+```text
+race_user_2_1: REGISTERED
+race_user_2_2: DB ERROR (database is locked)
+Capacity: 1
+Registered: 1
+Capacity check: PASS
+```
+
+Вместимость соблюдена в одном запуске, корректный отказ не получен (FAIL). DB-05 частично исправлен. select_for_update не обеспечивает блокировку строки в SQLite. Тест проверяет функцию, не HTTP-обработчик; HTTP 500 не подтверждён. PostgreSQL и повторные конкурентные запуски не проверялись. Дополнительные скриншоты не приложены.
