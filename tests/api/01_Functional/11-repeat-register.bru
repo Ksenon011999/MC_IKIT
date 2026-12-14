@@ -1,0 +1,23 @@
+meta {
+  name: 11-repeat-register
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{studentUrl}}/events/{{eventId}}/registrations/2/
+  body: none
+  auth: none
+}
+
+headers {
+  X-API-Key: {{studentKey}}
+}
+
+tests {
+  test("HTTP 200 and response checks", function() {
+    expect(res.getStatus()).to.equal(200);
+    const b = res.getBody();
+    expect(b.user.id).to.equal(2);
+  });
+}

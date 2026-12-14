@@ -1,0 +1,35 @@
+meta {
+  name: 17-negative-capacity
+  type: http
+  seq: 17
+}
+
+post {
+  url: {{organizerUrl}}/events/
+  body: json
+  auth: none
+}
+
+headers {
+  X-API-Key: {{organizerKey}}
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "title": "Invalid",
+    "description": "Test",
+    "place": "IKIT",
+    "date": "2027-01-20",
+    "time": "15:00:00",
+    "max_members": -1
+  }
+}
+
+tests {
+  test("HTTP 422 and response checks", function() {
+    expect(res.getStatus()).to.equal(422);
+    const b = res.getBody();
+    expect(b.type).to.be.a("string"); expect(b.title).to.be.a("string"); expect(b.status).to.equal(422); expect(b.detail).to.be.a("string"); expect(res.getHeader("content-type")).to.include("application/problem+json"); expect(b.errors).to.be.an("object"); 
+  });
+}
