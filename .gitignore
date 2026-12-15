@@ -139,3 +139,7 @@ temp/
 *.tgz
 *.zip
 *.tar.gz
+
+# Local API demo database
+api-demo.sqlite3
+api-demo.sqlite3-*

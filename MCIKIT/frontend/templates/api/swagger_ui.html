@@ -52,7 +52,8 @@
                 url: "{% url 'api-schema' %}",
                 dom_id: "#swagger-ui",
                 deepLinking: true,
-                persistAuthorization: true,
+                persistAuthorization: false,
+                validatorUrl: null,
                 displayRequestDuration: true,
                 tryItOutEnabled: true,
                 presets: [
