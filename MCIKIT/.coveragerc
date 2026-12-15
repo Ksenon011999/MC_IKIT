@@ -1,0 +1,15 @@
+[run]
+source = backend
+omit =
+    */migrations/*
+    */tests.py
+    */test_*.py
+    */settings.py
+    */wsgi.py
+    */asgi.py
+
+[report]
+show_missing = True
+
+[html]
+directory = htmlcov
