@@ -1,0 +1,15 @@
+Local failure simulation using the same Ruff command as CI
+F821 Undefined name `undefined_module8_demo`
+ --> MCIKIT/backend/module8_failure_demo.py:1:7
+  |
+1 | print(undefined_module8_demo)
+  |       ^^^^^^^^^^^^^^^^^^^^^^
+
+Found 1 error.
+Ruff exit code with intentional F821: 1
+Intentional file removed; repeating the command
+All checks passed!
+Ruff exit code after correction: 0
+CI gate truth-table check (local shell, not a workflow run)
+Gate exit code for failed static stage: 1
+Gate exit code for successful PR stages: 0

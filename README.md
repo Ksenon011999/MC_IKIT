@@ -157,3 +157,48 @@ python module7_smoke.py
 
 Публичный адрес среды, ADR, новые экраны и сквозная автоматизация
 добавляются при интеграции результатов работы №7.
+
+## Практическая работа №8. Docker и CI/CD
+
+Приложение и PostgreSQL запускаются совместно с Docker Compose. Данные
+PostgreSQL хранятся в именованном томе, приложение использует настройки
+из окружения. Старый локальный SQLite-запуск остаётся доступным.
+
+1. Установите Docker Engine/Desktop с Docker Compose v2.
+2. Скопируйте .env.example в .env и задайте собственные случайные
+   DJANGO_SECRET_KEY и DB_PASSWORD. Для локального запуска DJANGO_DEBUG=1.
+3. Из корня репозитория выполните:
+
+```bash
+docker compose config --quiet
+docker compose build
+docker compose up -d --wait
+docker compose ps
+```
+
+Интерфейс доступен по http://127.0.0.1:8000/ (параметр APP_PORT).
+База не публикуется наружу. `docker compose down` останавливает сервисы,
+сохраняя именованные тома. Не используйте down -v для рабочей базы.
+
+Проверка отдельного временного Compose-проекта после сборки образа:
+
+```bash
+python module8_smoke.py --image mc-ikit:module8
+```
+
+GitHub Actions: build → Ruff → тесты SQLite/PostgreSQL → сборка образа
+и Compose smoke → артефакт/публикация в GHCR при доверенном push → итоговый
+check. Публикация и сборка образа зависят от предыдущих успешных проверок.
+Публикация использует `GITHUB_TOKEN` из Secrets, а Docker-образ получает
+только код, статические ресурсы, зависимости и контракт API.
+
+- [Инструкция по развёртыванию](docs/module8/deployment_instruction.md)
+- [Фактические проверки и ограничения](docs/module8/deployment_check.md)
+- [Конвейер и сценарий отказа](docs/module8/ci_cd_report.md)
+- [Паспорт инструментов](docs/module8/tooling_passport.md)
+- [Распределение задач](docs/module8/project_management.md)
+
+На момент подготовки документации локально подтверждены конфигурация
+Compose, работа Django с SQLite и PostgreSQL, статический анализ и
+проверка workflow. Статус фактического запуска Docker и публикации
+уточняется по журналам CI.

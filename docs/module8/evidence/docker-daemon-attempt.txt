@@ -1,0 +1,4 @@
+time="2026-12-27T23:22:03.327810250+07:00" level=info msg="Starting up"
+time="2026-12-27T23:22:03.327911573+07:00" level=warning msg="Running in rootless mode. This mode has feature limitations."
+time="2026-12-27T23:22:03.331581314+07:00" level=warning msg="could not change group /workspace/scratch/4b7bea57144b/tmp/module8-tools/docker.sock to docker: group docker not found"
+failed to load listeners: can't create unix socket /workspace/scratch/4b7bea57144b/tmp/module8-tools/docker.sock: listen unix /workspace/scratch/4b7bea57144b/tmp/module8-tools/docker.sock: socket: operation not permitted
