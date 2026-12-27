@@ -1,0 +1,53 @@
+Выдержки журнала GitHub Actions, run 46, SHA d6ada7b3f1e033814c4fed70c2fadea100429e1f
+https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138391904
+Источник: jobs tests, image, publish. UTC; строки отобраны без изменения текста.
+
+2026-12-27T16:34:32.7629513Z Found 34 test(s).
+2026-12-27T16:34:32.9791702Z Ran 34 tests in 0.176s
+2026-12-27T16:34:32.9792209Z OK
+2026-12-27T16:34:44.5730943Z Found 34 test(s).
+2026-12-27T16:34:45.1399175Z Ran 34 tests in 0.538s
+2026-12-27T16:34:45.1399846Z OK
+
+2026-12-27T16:35:09.1700551Z #16 naming to docker.io/library/mc-ikit:module8 done
+2026-12-27T16:35:16.7812929Z  Volume "mcikit-module8-c6389281a6_media_data"  Created
+2026-12-27T16:35:16.7826114Z  Volume "mcikit-module8-c6389281a6_db_data"  Created
+2026-12-27T16:35:22.4790834Z  Container mcikit-module8-c6389281a6-db-1  Healthy
+2026-12-27T16:35:23.3778324Z  Container mcikit-module8-c6389281a6-db-1  Healthy
+2026-12-27T16:35:28.3802519Z  Container mcikit-module8-c6389281a6-app-1  Healthy
+2026-12-27T16:35:29.4299402Z PostgreSQL connection confirmed; created synthetic user
+2026-12-27T16:35:29.4933788Z GET / -> 200
+2026-12-27T16:35:29.5060365Z GET /add_event/ -> 200
+2026-12-27T16:35:29.5079836Z GET /static/start_page/css/start_page.css -> 200
+2026-12-27T16:35:29.5100881Z GET /api/v1/events/ -> 401
+2026-12-27T16:35:29.5382357Z POST /api/v1/events/ -> 201
+2026-12-27T16:35:29.5615048Z PUT /api/v1/events/1/registrations/1/ -> 201
+2026-12-27T16:35:29.5809392Z PUT /api/v1/events/1/registrations/1/ -> 200
+2026-12-27T16:35:29.6045646Z GET /api/v1/events/1/ -> 200
+2026-12-27T16:35:29.6195238Z GET /add_event/ -> 200
+2026-12-27T16:35:29.6196059Z Event visible; registered_count=1
+2026-12-27T16:35:35.0134938Z  Container mcikit-module8-c6389281a6-db-1  Healthy
+2026-12-27T16:35:45.9508590Z  Container mcikit-module8-c6389281a6-db-1  Healthy
+2026-12-27T16:35:46.4526224Z  Container mcikit-module8-c6389281a6-db-1  Healthy
+2026-12-27T16:35:50.9520145Z  Container mcikit-module8-c6389281a6-app-1  Healthy
+2026-12-27T16:35:50.9569328Z Containers restarted; verifying persisted data
+2026-12-27T16:35:50.9822646Z GET /api/v1/events/1/ -> 200
+2026-12-27T16:35:50.9947859Z GET /add_event/ -> 200
+2026-12-27T16:35:50.9949361Z Event visible; registered_count=1
+2026-12-27T16:36:07.1541516Z  Container mcikit-module8-c6389281a6-db-1  Healthy
+2026-12-27T16:36:07.7864545Z  Container mcikit-module8-c6389281a6-db-1  Healthy
+2026-12-27T16:36:12.7859950Z  Container mcikit-module8-c6389281a6-app-1  Healthy
+2026-12-27T16:36:12.8789901Z Containers recreated with the same named volume
+2026-12-27T16:36:12.9041726Z GET /api/v1/events/1/ -> 200
+2026-12-27T16:36:12.9169917Z GET /add_event/ -> 200
+2026-12-27T16:36:12.9171951Z Event visible; registered_count=1
+2026-12-27T16:36:12.9172638Z PASS: Compose startup, API workflow, repeat PUT and persistence
+2026-12-27T16:36:35.3182373Z SHA256 digest of uploaded artifact zip is c0dc45391da61d4c5bd98d92178869ac0597f387ce33626acf8d7da60e5326d2
+2026-12-27T16:36:35.6823756Z Artifact mc-ikit-image has been successfully uploaded! Final size is 65754420 bytes. Artifact ID is 17987781862
+2026-12-27T16:36:35.6838049Z Artifact download URL: https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138391904/artifacts/17987781862
+
+2026-12-27T16:36:49.5119375Z Artifact download completed successfully.
+2026-12-27T16:36:54.2559296Z Login Succeeded
+2026-12-27T16:36:54.2811961Z The push refers to repository [ghcr.io/ksenon011999/mc_ikit]
+2026-12-27T16:37:35.0455899Z d6ada7b3f1e033814c4fed70c2fadea100429e1f: digest: sha256:93c97e65772eef0e8315c2d67e871fb2247271e16be696ab358ee09adff13437 size: 3035
+

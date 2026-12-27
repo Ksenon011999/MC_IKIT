@@ -1,0 +1,2 @@
+python:3.12.12-slim-bookworm: manifest HTTP 200
+postgres:16.11-alpine: manifest HTTP 200

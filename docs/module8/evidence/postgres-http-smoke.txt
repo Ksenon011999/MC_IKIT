@@ -1,0 +1,12 @@
+Standalone PostgreSQL 16.2 + Django: real HTTP smoke (outside Docker)
+GET / -> 200
+GET /api/v1/events/ -> 401
+POST /api/v1/events/ -> 201
+PUT /api/v1/events/1/registrations/1/ -> 201
+PUT /api/v1/events/1/registrations/1/ -> 200
+GET /api/v1/events/1/ -> 200
+GET /add_event/ -> 200
+Event 1; registered_count=1; visible in UI
+Django and PostgreSQL stopped and restarted with the same data directory
+GET /api/v1/events/1/ -> 200 ; registered_count=1
+PASS: independent PostgreSQL data-directory persistence

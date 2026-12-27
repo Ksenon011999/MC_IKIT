@@ -1,0 +1,50 @@
+services:
+  db:
+    image: postgres:16.11-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-mc_ikit}
+      POSTGRES_USER: ${DB_USER:-mc_ikit}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set a local DB_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # PostgreSQL is accessible only via the internal Compose network.
+
+  app:
+    image: ${APP_IMAGE:-mc-ikit:module8}
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - ${APP_ENV_FILE:-.env}
+    environment:
+      DJANGO_DB_ENGINE: postgresql
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-mc_ikit}
+      DB_USER: ${DB_USER:-mc_ikit}
+      DB_PASSWORD: ${DB_PASSWORD:?Set a local DB_PASSWORD in .env}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set a local DJANGO_SECRET_KEY in .env}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    volumes:
+      - media_data:/app/MCIKIT/media
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/add_event/', timeout=5).close()"]
+      interval: 5s
+      timeout: 8s
+      retries: 20
+      start_period: 30s
+
+volumes:
+  db_data:
+  media_data:

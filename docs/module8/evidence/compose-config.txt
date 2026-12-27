@@ -1,0 +1,12 @@
+Docker version 27.5.1, build 9f9e405
+Docker Compose version v2.32.4
+Compose configuration: valid
+Services:
+db
+app
+Named volumes:
+media_data
+db_data
+Images:
+mc-ikit:module8
+postgres:16.11-alpine

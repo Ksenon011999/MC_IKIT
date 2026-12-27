@@ -1,0 +1,27 @@
+GitHub Actions — run 42, d5a137e371b658cead8e2482669c8f177171d0f0
+https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138112399
+Build application: failure
+Static analysis: skipped
+Django tests (SQLite + PostgreSQL): skipped
+Build image and Compose smoke: skipped
+Publish tested image to GHCR: skipped
+check: failure
+Job log excerpt:
+Version 3.12.12 was not found in the local cache
+The version '3.12.12' with architecture 'x64' was not found for Ubuntu 26.04.
+Correction: ubuntu-24.04, Python 3.12 (Docker base tag unchanged).
+
+GitHub Actions — run 44, 2076c5d26925ffe69ecf9ef14d53e76c111d9156
+https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138227828
+Build application: success
+Static analysis: failure
+Django tests (SQLite + PostgreSQL): skipped
+Build image and Compose smoke: skipped
+Publish tested image to GHCR: skipped
+check: failure
+Job log excerpt:
+F821 Undefined name `undefined_module8_demo`
+1 | print(undefined_module8_demo)
+Found 1 error.
+Process completed with exit code 1.
+Correction: remove MCIKIT/backend/module8_failure_demo.py.
