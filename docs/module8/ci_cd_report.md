@@ -35,9 +35,18 @@ Ruff выявил F821, вернул код 1. Файл удалён, повто
 
 ## Удалённая проверка
 
-После отправки ветки необходимо открыть вкладку Actions, проверить конкретные SHA, убедиться в статусе check и доступности артефакта/пакета GHCR. Зафиксировать скриншоты успешного и ошибочного прогонов. Фактические результаты удалённых проверок фиксируются в PR или дополнительном логе. Не подменять отсутствие запуска локальными результатами.
+После отправки ветки проверены фактические статусы Actions и журналы по конкретным SHA. Скриншоты и выдержки приведены ниже.
 
 ### Наблюдавшиеся запуски на GitHub
 
 1. [Run 42 (push), SHA d5a137e](https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138112399) — build завершился ошибкой: runner Ubuntu 26.04 не нашёл Python 3.12.12. Остальные этапы пропущены, итоговый check — failure. Исправление: закреплена Ubuntu 24.04, Python 3.12.x в CI; версия Docker-образа осталась закреплённой.
 2. [Run 44 (push), SHA 2076c5d](https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138227828) — build success, Static analysis failure (F821 Undefined name, exit code 1), tests/image/publish skipped, check failure. Это ожидаемый отказ на намеренно созданной ошибке. Файл с ошибкой удалён следующим коммитом.
+
+3. [Run 46 (push), SHA d6ada7b](https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138391904) — все шесть этапов success (3 мин 44 с): build, Ruff, тесты (34/34 SQLite и 34/34 PostgreSQL), image и Compose smoke, publish, check. Два сервиса healthy, после restart и down/up count=1.
+4. [Run 47 (pull request), SHA d6ada7b](https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138397071) — build, static, tests, image, check success; publish skipped по ожидаемому условию PR.
+
+Опубликованный образ: `ghcr.io/ksenon011999/mc_ikit:d6ada7b3f1e033814c4fed70c2fadea100429e1f`, digest `sha256:93c97e65772eef0e8315c2d67e871fb2247271e16be696ab358ee09adff13437`. [Артефакт проверенного образа](https://github.com/Ksenon011999/MC_IKIT/actions/runs/52138391904/artifacts/17987781862) — 65 754 420 байт.
+
+Свидетельства: [красный прогон](evidence/ci-failure-44.jpg), [зелёный прогон](evidence/ci-success-46.jpg), [журнал успешной проверки](evidence/ci-success-remote.txt). Скриншоты сделаны на страницах соответствующих запусков. В журнале присутствует предупреждение о переходе GitHub Actions с Node 20 на Node 24; оно не блокировало запуск, обновление версий actions — задача дальнейшего сопровождения.
+
+Фактический check отказал и затем прошёл; принудительная блокировка слияния в main не подтверждена (см. ограничения выше). PR 31 не слит.
