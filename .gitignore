@@ -139,3 +139,9 @@ temp/
 *.tgz
 *.zip
 *.tar.gz
+
+# Local SQLite deployment databases (already tracked files are unaffected)
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
