@@ -1,0 +1,2 @@
+Chromium: start page, session login and real registration button verified.
+Failed external resource hosts observed: cdn.jsdelivr.net, use.fontawesome.com, cdnjs.cloudflare.com, via.placeholder.com, code.jquery.com
