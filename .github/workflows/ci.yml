@@ -12,12 +12,12 @@ permissions:
 jobs:
   build:
     name: Build application
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12.12'
+          python-version: '3.12'
           cache: pip
           cache-dependency-path: |
             requirements
@@ -32,24 +32,24 @@ jobs:
   static:
     name: Static analysis
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12.12'
+          python-version: '3.12'
       - run: python -m pip install ruff==0.17.6
       - run: ruff check MCIKIT module7_smoke.py module8_smoke.py
 
   tests:
     name: Django tests (SQLite + PostgreSQL)
     needs: static
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12.12'
+          python-version: '3.12'
           cache: pip
           cache-dependency-path: |
             requirements
@@ -92,12 +92,12 @@ jobs:
   image:
     name: Build image and Compose smoke
     needs: tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12.12'
+          python-version: '3.12'
       - name: Build image after quality gates
         run: docker build --tag mc-ikit:module8 .
       - name: Verify containerized application and persistent volume
@@ -115,7 +115,7 @@ jobs:
     needs: image
     # PR contexts never receive registry write access or publish images.
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/feature/module8-'))
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: write
@@ -140,7 +140,7 @@ jobs:
     name: check
     needs: [build, static, tests, image, publish]
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Require all mandatory stages
         env:
