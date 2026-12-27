@@ -6,11 +6,11 @@
 | Docker Engine | Контейнеризация Django; распространённый инструмент с образами Python/PostgreSQL | локальная проверка CLI 27.5.1 |
 | Docker Compose | Одновременно приложение, PostgreSQL, сеть и именованные тома | проверка конфигурации v2.32.4 |
 | Docker Hub | Базовые образы | Python 3.12.12 slim-bookworm, PostgreSQL 16.11 alpine |
-| Python / Django / DRF | Существующий стек проекта | 3.12.12 в образе/CI, 5.1.6, 3.15.2 |
+| Python / Django / DRF | Существующий стек проекта | 3.12.12 в образе, 3.12.x в CI, 5.1.6, 3.15.2 |
 | psycopg | PostgreSQL-драйвер в контейнерном окружении | 3.2.9 binary |
 | Ruff | Существующий статический анализ из модуля 4 | 0.17.6 |
 | Django test | Используем существующие модульные и API-тесты | Django 5.1.6 |
-| GitHub Actions | В репозитории есть workflow; нативная интеграция PR и проверок без отдельного Jenkins/GitLab | GitHub-hosted runner ubuntu-latest |
+| GitHub Actions | В репозитории есть workflow; нативная интеграция PR и проверок без отдельного Jenkins/GitLab | GitHub-hosted runner ubuntu-24.04 |
 | GHCR | Реестр образов, интеграция с GitHub Actions через временный GITHUB_TOKEN | commit SHA в теге |
 | actionlint | Проверка синтаксиса и зависимостей workflow локально | 1.7.7 |
 
