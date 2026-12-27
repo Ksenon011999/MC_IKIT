@@ -136,12 +136,28 @@ WSGI_APPLICATION = "MCIKIT.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": os.getenv("DJANGO_DB_PATH") or BASE_DIR / "db.sqlite3",
+# Keep the existing SQLite workflow; Compose explicitly selects PostgreSQL.
+db_engine = os.getenv("DJANGO_DB_ENGINE", "sqlite")
+if db_engine == "postgresql":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": os.environ["DB_NAME"],
+            "USER": os.environ["DB_USER"],
+            "PASSWORD": os.environ["DB_PASSWORD"],
+            "HOST": os.environ["DB_HOST"],
+            "PORT": os.getenv("DB_PORT", "5432"),
+        }
     }
-}
+elif db_engine == "sqlite":
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.sqlite3",
+            "NAME": os.getenv("DJANGO_DB_PATH") or BASE_DIR / "db.sqlite3",
+        }
+    }
+else:
+    raise ValueError("DJANGO_DB_ENGINE must be sqlite or postgresql")
 
 
 # Password validation

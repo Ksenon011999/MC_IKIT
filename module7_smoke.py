@@ -24,6 +24,7 @@ def smoke():
         env = os.environ.copy()
         env.update(
             DJANGO_DEBUG="1",
+            DJANGO_DB_ENGINE="sqlite",
             DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1",
             DJANGO_DB_PATH=str(Path(directory) / "smoke.sqlite3"),
             DJANGO_SECRET_KEY=secrets.token_urlsafe(48),
