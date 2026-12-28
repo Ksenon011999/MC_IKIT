@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MC_IKIT — прототип</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6fb;color:#182230;font:15px Arial,sans-serif}
+header{background:white;border-bottom:1px solid #ddd;padding:16px max(18px,calc((100% - 980px)/2));display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:8px;padding:10px 14px;background:#e8efff;color:#234eaa;font-weight:bold;cursor:pointer}
+.primary{background:#2457c5;color:white}main{max-width:980px;margin:26px auto;padding:0 18px}.screen{display:none}.screen.active{display:block}
+h1{font-size:27px;margin:0 0 8px}p,.muted{color:#667085}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:15px;margin-top:18px}
+.card,.panel{background:white;border:1px solid #e1e5ec;border-radius:13px;padding:17px}.art{height:90px;border-radius:9px;background:linear-gradient(130deg,#dce8ff,#f1e8ff);display:grid;place-items:center;font-size:34px}
+.tag{display:inline-block;margin-top:12px;padding:4px 9px;border-radius:20px;background:#e8f5ed;color:#14764d;font-size:12px}
+.field{margin:13px 0}.field label{display:block;font-weight:bold;margin-bottom:5px}input,textarea{width:100%;padding:11px;border:1px solid #cbd2dc;border-radius:8px;font:inherit}
+table{width:100%;border-collapse:collapse;margin-top:12px}td,th{text-align:left;padding:10px;border-bottom:1px solid #e4e7ec}
+.msg{padding:12px;background:#e8f5ed;color:#126342;border-radius:8px;margin:12px 0}.bad{background:#fff0ef;color:#a32118}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.back{margin-bottom:14px}
+footer{max-width:980px;margin:25px auto;padding:0 18px 30px;color:#667085;font-size:12px}
+</style></head>
+<body>
+<header><strong>MC_IKIT · Афиша</strong><nav>
+<button onclick="go('events')">Мероприятия</button><button onclick="go('mine')">Мои заявки</button><button onclick="go('manage')">Организатор</button>
+</nav></header>
+<main>
+<section id="events" class="screen active"><h1>Мероприятия</h1><p>События молодежного центра ИКИТ СФУ</p>
+<div class="grid">
+<article class="card"><div class="art">🎓</div><span class="tag">Регистрация открыта</span><h2>День открытых проектов</h2><p>15 мая · 14:00<br>Корпус ИКИТ, аудитория П-101</p><p>Знакомство с проектами студентов.</p><button class="primary" onclick="openEvent(0)">Подробнее</button></article>
+<article class="card"><div class="art">💡</div><span class="tag">Регистрация открыта</span><h2>Мастер-класс по разработке</h2><p>20 мая · 16:30<br>Учебный корпус ИКИТ</p><p>Практическая встреча для студентов.</p><button class="primary" onclick="openEvent(1)">Подробнее</button></article>
+<article class="card"><div class="art">🏆</div><span class="tag" style="background:#eee;color:#555">Регистрация закрыта</span><h2>Студенческий турнир</h2><p>10 мая · 12:00<br>Спортивный зал</p><p>Командное соревнование.</p><button onclick="openEvent(2)">Подробнее</button></article>
+</div></section>
+<section id="detail" class="screen"><button class="back" onclick="go('events')">← К мероприятиям</button><div class="panel"><div class="art">📅</div><span class="tag" id="state">Регистрация открыта</span><h1 id="eventTitle"></h1><p id="eventDesc"></p><p id="eventInfo"></p><button id="applyBtn" class="primary" onclick="go('apply')">Подать заявку</button><p id="closed" class="msg bad" hidden>Регистрация закрыта.</p></div></section>
+<section id="apply" class="screen"><button class="back" onclick="go('detail')">← Назад</button><div class="panel"><h1>Заявка на участие</h1><p id="selectedEvent"></p><div class="field"><label for="fio">ФИО</label><input id="fio" placeholder="Введите ФИО"></div><div class="field"><label for="email">Электронная почта</label><input id="email" type="email" placeholder="name@example.com"></div><div class="field"><label for="comment">Комментарий (необязательно)</label><textarea id="comment" rows="3"></textarea></div><div id="formError" class="msg bad" hidden>Заполните ФИО и укажите корректную почту.</div><button class="primary" onclick="send()">Отправить заявку</button></div></section>
+<section id="mine" class="screen"><h1>Мои заявки</h1><p>Демонстрационные данные текущего пользователя.</p><div class="panel"><table><thead><tr><th>Мероприятие</th><th>Дата</th><th>Статус</th></tr></thead><tbody id="myRows"><tr><td>Мастер-класс по разработке</td><td>20 мая</td><td>На рассмотрении</td></tr></tbody></table></div></section>
+<section id="manage" class="screen"><h1>Управление заявками</h1><p>Демонстрационный экран организатора. В реальном приложении права проверяются сервером.</p><div class="panel"><table><thead><tr><th>Участник</th><th>Мероприятие</th><th>Статус</th><th>Действие</th></tr></thead><tbody><tr><td>Иванов И.И.</td><td>День открытых проектов</td><td id="status">На рассмотрении</td><td><button onclick="document.getElementById('status').textContent='Принята'">Принять</button> <button onclick="document.getElementById('status').textContent='Отклонена'">Отклонить</button></td></tr></tbody></table></div></section>
+<div id="success" class="msg" hidden>Заявка отправлена (демонстрация прототипа).</div>
+</main><footer>Учебный кликабельный прототип. Данные демонстрационные; сервер, авторизация и API не подключены.</footer>
+<script>
+const events=[
+{title:'День открытых проектов',desc:'Знакомство с проектами студентов и командными инициативами.',info:'15 мая · 14:00 · Корпус ИКИТ, аудитория П-101',open:true},
+{title:'Мастер-класс по разработке',desc:'Практическая встреча для студентов.',info:'20 мая · 16:30 · Учебный корпус ИКИТ',open:true},
+{title:'Студенческий турнир',desc:'Командное соревнование.',info:'10 мая · 12:00 · Спортивный зал',open:false}
+];let selected=0;
+function go(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));document.getElementById(id).classList.add('active');document.getElementById('success').hidden=true;window.scrollTo(0,0)}
+function openEvent(i){selected=i;let e=events[i];document.getElementById('eventTitle').textContent=e.title;document.getElementById('eventDesc').textContent=e.desc;document.getElementById('eventInfo').textContent=e.info;document.getElementById('selectedEvent').textContent='Мероприятие: '+e.title;document.getElementById('state').textContent=e.open?'Регистрация открыта':'Регистрация закрыта';document.getElementById('applyBtn').disabled=!e.open;document.getElementById('closed').hidden=e.open;go('detail')}
+function send(){let fio=document.getElementById('fio'),email=document.getElementById('email'),err=document.getElementById('formError');if(!fio.value.trim()||!email.checkValidity()||!email.value.trim()){err.hidden=false;return}err.hidden=true;let tr=document.createElement('tr');[events[selected].title,events[selected].info.split(' · ')[0],'На рассмотрении'].forEach(v=>{let td=document.createElement('td');td.textContent=v;tr.appendChild(td)});document.getElementById('myRows').appendChild(tr);go('mine');document.getElementById('success').hidden=false}
+</script></body></html>
