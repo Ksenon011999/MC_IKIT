@@ -2,11 +2,13 @@ import { api, queryString } from "../api.js";
 import {
     emptyState,
     el,
+    eventArt,
     formField,
     formatEventDate,
     pageHead,
     pagination,
     problemAlert,
+    registrationState,
     renderLoading,
     replace,
 } from "../ui.js";
@@ -30,49 +32,53 @@ function activeFilterCount(filters) {
     ).length;
 }
 
-function eventCard(event) {
-    const capacity = event.max_members
-        ? `${event.registered_count} / ${event.max_members} участников`
-        : `${event.registered_count} участников · без ограничения`;
+function eventCardMeta(event) {
+    const registered = Number(event.registered_count || 0);
+    const limit = Number(event.max_members || 0);
+    const capacity = limit > 0 ? `${registered} / ${limit} мест` : `${registered} участников`;
     const rating =
         event.average_rating > 0
-            ? `Рейтинг ${Number(event.average_rating).toFixed(1)} / 5`
-            : "Оценок пока нет";
+            ? `★ ${Number(event.average_rating).toFixed(1)}`
+            : "нет оценок";
+    return `${capacity} · ${rating}`;
+}
+
+function eventCard(event) {
+    const state = registrationState(event);
     return el(
-        "a",
-        {
-            class: "card event-card",
-            href: `/workflow/events/${event.id}`,
-            "data-link": true,
-        },
+        "article",
+        { class: "card event-card" },
+        eventArt(event),
         el(
             "div",
-            { class: "cluster", style: { justifyContent: "space-between" } },
-            el(
-                "span",
-                {
-                    class: `badge ${
-                        event.registration_closed ? "badge--cancelled" : "badge--approved"
-                    }`,
-                },
-                event.registration_closed ? "Регистрация закрыта" : "Регистрация открыта"
-            ),
+            { class: "event-card__tags" },
+            el("span", { class: `badge ${state.badgeClass}` }, state.label),
             event.questions?.length
-                ? el("span", { class: "badge badge--pending" }, "Есть доп. вопросы")
+                ? el("span", { class: "badge badge--pending" }, "Доп. вопросы")
                 : null
         ),
-        el("h2", {}, event.title),
-        el("div", { class: "event-card__meta" },
-            el("span", {}, `Когда: ${formatEventDate(event)}`),
-            el("span", {}, `Где: ${event.place}`),
-            el("span", {}, capacity),
-            el("span", {}, rating)
-        ),
-        el("p", { class: "muted small clamp-2", style: { margin: "0" } }, event.description),
         el(
-            "div",
-            { class: "event-card__footer" },
-            el("span", { class: "muted small" }, "Открыть карточку →")
+            "h2",
+            { class: "event-card__title" },
+            el(
+                "a",
+                { href: `/workflow/events/${event.id}`, "data-link": true },
+                event.title
+            )
+        ),
+        el(
+            "p",
+            { class: "event-card__meta" },
+            formatEventDate(event),
+            el("br"),
+            event.place
+        ),
+        el("p", { class: "event-card__desc clamp-2" }, event.description),
+        el("p", { class: "event-card__extra" }, eventCardMeta(event)),
+        el(
+            "span",
+            { class: "btn btn--primary btn--sm event-card__cta", "aria-hidden": "true" },
+            "Подробнее"
         )
     );
 }
@@ -189,7 +195,7 @@ export async function render(container, ctx) {
         pageHead({
             title: "Мероприятия",
             description:
-                "Афиша молодёжного центра ИКИТ: выбирайте событие, изучайте детали и подавайте заявку на участие.",
+                "События молодёжного центра ИКИТ СФУ: выбирайте мероприятие, смотрите детали и подавайте заявку на участие.",
         }),
         form,
         results

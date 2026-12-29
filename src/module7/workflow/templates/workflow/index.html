@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Автоматизация мероприятий MC IKIT: заявки на участие, согласование, отчёты, уведомления и webhooks.">
+    <meta name="description" content="Афиша мероприятий, заявки на участие, согласование, отчёты, уведомления и webhooks молодёжного центра ИКИТ СФУ.">
     <meta name="csrf-token" content="{{ csrf_token }}">
-    <title>{{ page_title }} · MC IKIT</title>
+    <title>{{ page_title }} · MC_IKIT</title>
     <link rel="stylesheet" href="{% static 'workflow/css/app.css' %}">
 </head>
 <body data-module="workflow" data-login-url="{% url 'users:login' %}">
@@ -16,7 +16,7 @@
         <div class="app-header__inner">
             <a class="brand" href="/workflow/" data-link>
                 <span class="brand__mark" aria-hidden="true">MC</span>
-                <span class="brand__text">MC IKIT <small>автоматизация</small></span>
+                <span class="brand__text">MC_IKIT · Афиша <small>автоматизация мероприятий</small></span>
             </a>
 
             <nav class="app-nav" aria-label="Основная навигация">
@@ -30,7 +30,7 @@
                 <a href="/workflow/webhooks" data-link data-nav="webhooks" data-requires-pro hidden>Webhooks</a>
             </nav>
 
-            <div class="user-chip" aria-label="Текущий пользователь">
+            <div class="user-chip">
                 <span class="user-chip__avatar" aria-hidden="true">{{ current_user.name|slice:":1" }}</span>
                 <span class="user-chip__info">
                     <strong>{{ current_user.name }}</strong>
@@ -38,6 +38,10 @@
                         {% if current_user.is_super %}Суперпользователь{% elif current_user.is_pro %}Организатор · ProUser{% else %}Участник{% endif %}
                     </small>
                 </span>
+                <form class="logout-form" method="post" action="{% url 'users:logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="user-chip__logout">Выйти</button>
+                </form>
             </div>
         </div>
     </header>
@@ -51,6 +55,10 @@
         </div>
         <div id="route-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     </main>
+
+    <footer class="app-footer">
+        Модуль 7 · интерфейс и автоматизация мероприятий молодёжного центра ИКИТ СФУ
+    </footer>
 
     <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
     <div id="dialog-root"></div>

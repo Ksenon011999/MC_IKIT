@@ -295,6 +295,64 @@ export function formatEventDate(event) {
     return time ? `${date}, ${time}` : date;
 }
 
+const ART_EMOJIS = ["🎓", "💡", "🏆", "📅", "🚀", "🎯"];
+
+export function eventArt(event, variant = "card") {
+    const className = variant === "detail" ? "art art--detail" : "art";
+    if (event.photo) {
+        return el(
+            "div",
+            { class: className },
+            el("img", {
+                src: event.photo,
+                alt: `Афиша мероприятия «${event.title}»`,
+                loading: variant === "detail" ? null : "lazy",
+            })
+        );
+    }
+    const index = Math.abs(Number(event.id) || 0) % ART_EMOJIS.length;
+    return el("div", { class: className, "aria-hidden": "true" }, ART_EMOJIS[index]);
+}
+
+export function registrationState(event) {
+    if (event.registration_closed) {
+        return {
+            open: false,
+            reason: "closed",
+            label: "Регистрация закрыта",
+            badgeClass: "badge--cancelled",
+        };
+    }
+    const registered = Number(event.registered_count || 0);
+    const limit = Number(event.max_members || 0);
+    if (limit > 0 && registered >= limit) {
+        return {
+            open: false,
+            reason: "full",
+            label: "Мест нет",
+            badgeClass: "badge--cancelled",
+        };
+    }
+    return {
+        open: true,
+        reason: "",
+        label: "Регистрация открыта",
+        badgeClass: "badge--approved",
+    };
+}
+
+export function eventCapacity(event) {
+    const registered = Number(event.registered_count || 0);
+    if (event.max_members) {
+        return `${registered} из ${event.max_members} участников`;
+    }
+    return `${registered} участников · без ограничения`;
+}
+
+export function backLink(href, label) {
+    return el("a", { href, class: "back-link", "data-link": true }, label);
+}
+
 export function breadcrumbs(items) {
     const list = [];
     items.forEach((item, index) => {

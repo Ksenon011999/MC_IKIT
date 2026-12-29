@@ -2,6 +2,7 @@ import { api } from "./api.js";
 import { el, pageHead, problemAlert, replace } from "./ui.js";
 import { render as renderEvents } from "./pages/events.js";
 import { render as renderEventDetail } from "./pages/event_detail.js";
+import { render as renderEventApply } from "./pages/event_apply.js";
 import { render as renderApplications } from "./pages/applications.js";
 import { render as renderApplicationDetail } from "./pages/application_detail.js";
 import { render as renderReports } from "./pages/reports.js";
@@ -32,6 +33,7 @@ function idRoute(prefix, suffix = "") {
 
 const routes = [
     { match: exact("/", "/events"), nav: "events", page: renderEvents },
+    { match: idRoute("/events", "/apply"), nav: "events", page: renderEventApply },
     { match: idRoute("/events"), nav: "events", page: renderEventDetail },
     { match: exact("/applications"), nav: "applications", page: renderApplications },
     {
