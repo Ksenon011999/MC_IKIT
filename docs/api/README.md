@@ -4,15 +4,23 @@
 решения для API `/api/v1/`. Контракт описан в [openapi.yaml](openapi.yaml),
 решение о стиле — в [ADR 005](../adr/005_api_style.md), изменения — в
 [changelog.md](changelog.md), примеры — в [curl.md](curl.md).
+Расширение версии 1.1.0 для интерфейса и автоматизации модуля 7 описано
+в разделе 14 и в [описании интерфейса](../module7/interface/README.md).
 
 ## 1. Границы решения
 
 - API реализован в приложении `MCIKIT/backend/api`.
 - Используются существующие модели `Event`, `EventRating`, `User`,
-  `EventOrganizer`, `UserAnswer`; схема БД не менялась.
+  `EventOrganizer`, `UserAnswer`; их схема не менялась. В версии 1.1.0
+  отдельные таблицы добавлены миграцией приложения `workflow`
+  (см. раздел 14).
 - HTML-маршруты и серверный рендеринг продолжают работать.
 - Новые эндпоинты добавлены только для ресурсов, которым нужен внешний
   контракт: мероприятия, отзывы, регистрации и пользователи.
+- В версии 1.1.0 добавлены ресурсы модуля 7 (приложение
+  `src/module7/workflow/`): заявки, уведомления, отчёты и webhook-подписки,
+  а также сессионная аутентификация для браузерного интерфейса `/workflow/`
+  (см. раздел 14). Существующие ресурсы и их схемы не менялись.
 - Существующие JSON-вью (`search_users`, `get_pro_users`, `rate_event` и
   др.) оставлены для фронтенда и не дублируются в `/api/v1/`.
 
@@ -24,6 +32,10 @@
 | Отзыв | `/events/{event_id}/reviews/`, `/reviews/` | список, создание, чтение, изменение, удаление | 2 уровня |
 | Регистрация | `/events/{event_id}/registrations/` | список, создание, идемпотентная регистрация, отмена | 2 уровня |
 | Пользователь | `/users/` | список, чтение | — |
+| Заявка (1.1.0) | `/applications/` | список, создание, чтение, одобрение, отклонение, отзыв | — |
+| Уведомление (1.1.0) | `/notifications/` | список, отметить прочитанным, отметить все | — |
+| Отчёт (1.1.0) | `/reports/applications/` | сводка за период, экспорт CSV | 2 уровня (`export/`) |
+| Webhook-подписка (1.1.0) | `/webhooks/` | список, создание, чтение, изменение, удаление | — |
 
 ### Жизненный цикл
 
@@ -47,8 +59,21 @@
 │   └── {event_id}/registrations/
 │       └── {user_id}/
 ├── reviews/{review_id}/
-└── users/
-    └── {user_id}/
+├── users/
+│   └── {user_id}/
+├── applications/                    # 1.1.0
+│   ├── {application_id}/
+│   │   ├── approve/
+│   │   ├── reject/
+│   │   └── cancel/
+├── notifications/                   # 1.1.0
+│   ├── read-all/
+│   └── {notification_id}/read/
+├── reports/                         # 1.1.0
+│   └── applications/
+│       └── export/
+└── webhooks/                        # 1.1.0
+    └── {webhook_id}/
 ```
 
 Правила:
@@ -78,6 +103,18 @@
 Роли определяются полем `User.role`. Организатор события проверяется через
 `EventOrganizer`, а не только по роли: ProUser не получает права на чужие
 мероприятия.
+
+Матрица для ресурсов версии 1.1.0:
+
+| Операция | `user` | `pro_user` | `super_user` |
+|---|---|---|---|
+| Список/чтение заявки | свои, назначенные ему и заявки мероприятий, где он организатор | то же | все |
+| Создание заявки | да (текущий пользователь — заявитель) | да | да |
+| Одобрение/отклонение заявки | 403 | только мероприятия, где он организатор | любая заявка |
+| Отзыв заявки | только своя и только `pending` | только своя и только `pending` | только своя и только `pending` |
+| Уведомления, отметка прочитанным | только свои | только свои | только свои |
+| Отчёт и экспорт CSV | 403 | только мероприятия, где он организатор | все мероприятия |
+| Webhook-подписки | 403 | только свои | только свои |
 
 ## 5. Фильтрация, сортировка и пагинация
 
@@ -197,6 +234,13 @@
 - При отсутствии ключа или неверном ключе — `401` и заголовок
   `WWW-Authenticate: X-API-Key`.
 - При недостаточной роли или чужом ресурсе — `403`.
+- В версии 1.1.0 для браузерного интерфейса `/workflow/` добавлена
+  `SessionAuthentication`: запросы идут с cookie сессии Django, а для
+  `POST`/`PATCH`/`PUT`/`DELETE` передаётся `X-CSRFToken`. Аутентификаторы
+  перечислены в порядке `APIKeyAuthentication`, `SessionAuthentication`,
+  поэтому запрос без ключа и без сессии по-прежнему получает `401` с
+  `WWW-Authenticate: X-API-Key`. Внешние клиенты продолжают работать по
+  `X-API-Key`.
 
 Почему API-ключ, а не JWT: у проекта один серверный клиент и нет отдельного
 сервиса токенов. Ключ проще, а контракт позволяет позже добавить JWT без
@@ -317,9 +361,9 @@ def _parse_date(value, parameter):
 |---|---|---|
 | Синтаксис YAML | `python -c "import yaml; yaml.safe_load(open('docs/api/openapi.yaml'))"` | успешно |
 | OpenAPI 3.0.3 | `python -c "from openapi_spec_validator import validate; ..."` | `OpenAPI 3.0.3: valid` |
-| Количество путей | — | 8 |
-| Количество операций | — | 18 |
-| Повторно используемые схемы | — | 18 |
+| Количество путей | — | 20 |
+| Количество операций | — | 34 |
+| Схемы в `components.schemas` | — | 38 |
 
 Полная команда:
 
@@ -374,3 +418,80 @@ python -c "from openapi_spec_validator import validate; from openapi_spec_valida
 | `openapi-spec-validator` | спецификация валидна |
 | `GET /api/docs/` | Swagger UI отдаёт `200` |
 | `GET /api/schema/` | OpenAPI YAML отдаётся с `application/yaml` |
+
+## 14. Расширение 1.1.0: заявки, уведомления, отчёты и webhooks (модуль 7)
+
+Реализация находится в `src/module7/workflow/` (модели, сервисы, API и
+интерфейс); существующий код `backend/api` и схемы мероприятий, отзывов,
+регистраций и пользователей не менялись. Контракт расширен только после
+обновления `docs/api/openapi.yaml` и `docs/api/changelog.md`. Архитектурное
+решение — [ADR 004](../module7/adr/004_interface_approach.md), процессы и
+схемы — [processes.md](../module7/automation/processes.md).
+
+### Ресурсы
+
+- **Applications** (`/applications/`):
+  - `GET` — доступные пользователю заявки (`scope=all|my|incoming|assigned`,
+    `event`, `status`, пагинация);
+  - `POST` — подача заявки текущим пользователем (`event`, `motivation` до
+    2000 символов); возвращает `201` и карточку заявки;
+  - `GET /applications/{id}/` — карточка с историей; чужая заявка — `403`,
+    несуществующая — `404`;
+  - `POST /applications/{id}/approve/` — одобрение с обязательным
+    `assignee` (активный `pro_user`/`super_user`, не заявитель) и
+    необязательным `comment`; заявитель добавляется в участники;
+  - `POST /applications/{id}/reject/` — отклонение с обязательным
+    `comment` (причиной);
+  - `POST /applications/{id}/cancel/` — отзыв ожидающей заявки заявителем.
+  - Статусы: `pending`, `approved`, `rejected`, `cancelled`. Активная
+    заявка (`pending`/`approved`) уникальна для пары (мероприятие,
+    заявитель) — частичный уникальный индекс БД, дубль даёт `409`.
+    Повторная подача после `rejected`/`cancelled` разрешена. Закрытая
+    регистрация, отсутствие мест, уже оформленное участие или активная
+    заявка дают `409`; дополнительные вопросы мероприятия — `422`
+    (используется веб-форма).
+- **Notifications** (`/notifications/`):
+  - `GET` — уведомления текущего пользователя (`unread=true` — только
+    непрочитанные);
+  - `POST /notifications/{id}/read/` — отметить прочитанным (идемпотентно);
+  - `POST /notifications/read-all/` — отметить все прочитанными.
+- **Reports**:
+  - `GET /reports/applications/` — отчёт по заявкам за период
+    (`date_from`, `date_to` по дате создания включительно, `event`,
+    `status`): `totals`, `by_event`, `by_assignee`. Доступен `super_user`
+    (все мероприятия) и `pro_user` (только мероприятия, где он
+    организатор);
+  - `GET /reports/applications/export/` — тот же отчёт в CSV
+    (`text/csv`, имя файла в `Content-Disposition`); ошибки — в формате
+    RFC 9457. Эндпоинт корректно отвечает на браузерный
+    `Accept: text/csv, application/problem+json`.
+- **Webhooks** (`/webhooks/`, только `pro_user`/`super_user`, владелец
+  видит и меняет только свои подписки):
+  - `GET/POST /webhooks/` — список и создание подписки (`url`,
+    `description`, `events`, `is_active`), секрет генерируется сервером;
+  - `GET/PATCH/DELETE /webhooks/{id}/` — чтение, изменение, удаление;
+  - события: `application.created`, `application.approved`,
+    `application.rejected`, `application.cancelled`; пустой `events` —
+    все события;
+  - доставка `POST` с JSON, заголовками `X-Webhook-Event`,
+    `X-Webhook-Delivery`, `X-Webhook-Signature: sha256=<HMAC-SHA256>`;
+    выполняется через `transaction.on_commit`, результат пишется в
+    `WebhookDelivery`; ошибка доставки не ломает основной запрос.
+
+### Гарантии автоматизации
+
+Уведомления in-app и webhook-события создаются в одной транзакции с
+изменением статуса заявки; при ошибках валидации, прав, состояния или
+откате транзакции они не создаются. Подробная матрица — в
+[processes.md](../module7/automation/processes.md).
+
+### Проверки
+
+| Команда | Результат |
+|---|---|
+| `pytest` | 66 passed, 51 subtests passed |
+| `pytest src/module7` | 32 passed, 43 subtests passed |
+| `python manage.py check` | без замечаний |
+| `python manage.py makemigrations --check --dry-run` | `No changes detected` |
+| `openapi_spec_validator` | OpenAPI 3.0.3 valid: 20 путей, 34 операции, 38 схем |
+| `GET /api/docs/`, `GET /api/schema/` | Swagger UI и YAML отдаются |

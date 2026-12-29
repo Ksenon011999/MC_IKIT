@@ -2,7 +2,7 @@ openapi: 3.0.3
 
 info:
   title: MC IKIT API
-  version: 1.0.0
+  version: 1.1.0
   description: |
     REST API афиши молодёжного центра ИКИТ СФУ.
 
@@ -10,7 +10,12 @@ info:
     мероприятия, отзывы, регистрации и пользователи. Контракт версионируется
     через путь `/api/v1/` и не меняет HTML-маршруты приложения.
 
-    Аутентификация — статический API-ключ в заголовке `X-API-Key`.
+    В версии 1.1.0 добавлены заявки на участие, согласование с назначением
+    исполнителя, уведомления, отчёт по заявкам за период и webhook-подписки.
+
+    Аутентификация внешних клиентов — статический API-ключ в заголовке
+    `X-API-Key`; браузерный интерфейс `/workflow/` использует сессию Django
+    и CSRF-заголовок `X-CSRFToken` для изменяющих запросов.
     Все ошибки возвращаются в формате RFC 9457 (`application/problem+json`).
   contact:
     name: MC IKIT team
@@ -32,9 +37,18 @@ tags:
     description: Регистрация участников
   - name: Users
     description: Пользователи и организаторы
+  - name: Applications
+    description: Заявки на участие и согласование с назначением исполнителя
+  - name: Notifications
+    description: Внутренние уведомления пользователей
+  - name: Reports
+    description: Отчёты по заявкам за период
+  - name: Webhooks
+    description: Подписки на события заявок
 
 security:
   - ApiKeyAuth: []
+  - CookieAuth: []
 
 paths:
   /events/:
@@ -517,6 +531,436 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
 
+  /applications/:
+    get:
+      tags: [Applications]
+      summary: Получить список заявок
+      description: |
+        Возвращает только доступные пользователю заявки: свои, назначенные,
+        по мероприятиям, где он организатор; `super_user` видит все заявки.
+        Параметр `scope` сужает выборку.
+      operationId: listApplications
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/ApplicationScope'
+        - $ref: '#/components/parameters/ApplicationEventFilter'
+        - $ref: '#/components/parameters/ApplicationStatusFilter'
+      responses:
+        '200':
+          description: Постраничный список заявок
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedApplications'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    post:
+      tags: [Applications]
+      summary: Подать заявку на участие
+      description: |
+        Заявитель — текущий пользователь. Не допускается, если регистрация
+        закрыта, мест нет, пользователь уже участник, у мероприятия есть
+        дополнительные вопросы или уже существует активная заявка (`409`).
+        При ошибке уведомления и webhook не создаются.
+      operationId: createApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationCreate'
+            examples:
+              minimal:
+                value:
+                  event: 12
+                  motivation: Хочу принять участие в хакатоне
+      responses:
+        '201':
+          description: Заявка создана
+          headers:
+            Location:
+              description: Адрес созданной заявки
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /applications/{application_id}/:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    get:
+      tags: [Applications]
+      summary: Получить заявку
+      description: Доступно заявителю, исполнителю, организатору мероприятия и `super_user`.
+      operationId: getApplication
+      responses:
+        '200':
+          description: Заявка с историей изменений
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /applications/{application_id}/approve/:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [Applications]
+      summary: Одобрить заявку и назначить исполнителя
+      description: |
+        Доступно организатору мероприятия или `super_user`. Заявка должна
+        быть в статусе `pending`. Исполнитель — активный `pro_user` или
+        `super_user`, не равный заявителю. Заявитель добавляется в участники
+        мероприятия в той же транзакции; при ошибке уведомления и webhook не
+        создаются.
+      operationId: approveApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationApprove'
+      responses:
+        '200':
+          description: Заявка одобрена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /applications/{application_id}/reject/:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [Applications]
+      summary: Отклонить заявку с указанием причины
+      description: |
+        Доступно организатору мероприятия или `super_user`. Причина
+        обязательна. Заявка должна быть в статусе `pending`.
+      operationId: rejectApplication
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicationReject'
+      responses:
+        '200':
+          description: Заявка отклонена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /applications/{application_id}/cancel/:
+    parameters:
+      - $ref: '#/components/parameters/ApplicationId'
+    post:
+      tags: [Applications]
+      summary: Отозвать ожидающую заявку
+      description: Доступно только заявителю и только для статуса `pending`.
+      operationId: cancelApplication
+      responses:
+        '200':
+          description: Заявка отозвана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Application'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /notifications/:
+    get:
+      tags: [Notifications]
+      summary: Получить уведомления текущего пользователя
+      operationId: listNotifications
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/UnreadOnly'
+      responses:
+        '200':
+          description: Постраничный список уведомлений
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotifications'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /notifications/{notification_id}/read/:
+    parameters:
+      - $ref: '#/components/parameters/NotificationId'
+    post:
+      tags: [Notifications]
+      summary: Отметить уведомление прочитанным
+      description: Доступно только получателю уведомления. Повторный вызов идемпотентен.
+      operationId: markNotificationRead
+      responses:
+        '200':
+          description: Уведомление прочитано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /notifications/read-all/:
+    post:
+      tags: [Notifications]
+      summary: Отметить все уведомления прочитанными
+      operationId: markAllNotificationsRead
+      responses:
+        '200':
+          description: Количество обновлённых уведомлений
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationReadAllResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /reports/applications/:
+    get:
+      tags: [Reports]
+      summary: Сформировать отчёт по заявкам за период
+      description: |
+        Доступно `super_user` (все мероприятия) и `pro_user` (только
+        мероприятия, где он организатор). Период задаётся включительно по
+        дате создания заявки; по умолчанию — с первого дня текущего месяца по
+        сегодняшний день.
+      operationId: getApplicationsReport
+      parameters:
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+        - $ref: '#/components/parameters/ApplicationEventFilter'
+        - $ref: '#/components/parameters/ApplicationStatusFilter'
+      responses:
+        '200':
+          description: Отчёт с агрегатами по статусам, мероприятиям и исполнителям
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /reports/applications/export/:
+    get:
+      tags: [Reports]
+      summary: Экспортировать отчёт по заявкам в CSV
+      description: Те же фильтры и права, что у `GET /reports/applications/`.
+      operationId: exportApplicationsReport
+      parameters:
+        - $ref: '#/components/parameters/ReportDateFrom'
+        - $ref: '#/components/parameters/ReportDateTo'
+        - $ref: '#/components/parameters/ApplicationEventFilter'
+        - $ref: '#/components/parameters/ApplicationStatusFilter'
+      responses:
+        '200':
+          description: CSV-файл с заявками за период
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+              example: attachment; filename="applications_report_2026-12-28.csv"
+          content:
+            text/csv:
+              schema:
+                type: string
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /webhooks/:
+    get:
+      tags: [Webhooks]
+      summary: Получить webhook-подписки текущего пользователя
+      description: Доступно пользователям с ролью `pro_user` или `super_user`.
+      operationId: listWebhooks
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Постраничный список подписок с секретами владельца
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWebhooks'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [Webhooks]
+      summary: Создать webhook-подписку
+      description: |
+        Доступно `pro_user`/`super_user`. Секрет подписи генерируется сервером.
+        Пустой список `events` означает подписку на все события.
+      operationId: createWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookCreate'
+      responses:
+        '201':
+          description: Подписка создана
+          headers:
+            Location:
+              description: Адрес созданной подписки
+              schema:
+                type: string
+                format: uri
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /webhooks/{webhook_id}/:
+    parameters:
+      - $ref: '#/components/parameters/WebhookId'
+    get:
+      tags: [Webhooks]
+      summary: Получить webhook-подписку
+      operationId: getWebhook
+      responses:
+        '200':
+          description: Подписка владельца
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [Webhooks]
+      summary: Изменить webhook-подписку
+      operationId: patchWebhook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WebhookPatch'
+      responses:
+        '200':
+          description: Подписка обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEndpoint'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags: [Webhooks]
+      summary: Удалить webhook-подписку
+      operationId: deleteWebhook
+      responses:
+        '204':
+          description: Подписка удалена
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
 components:
   securitySchemes:
     ApiKeyAuth:
@@ -526,6 +970,14 @@ components:
       description: |
         Статический API-ключ из переменной окружения `API_KEY`.
         Ключ привязан к пользователю `API_KEY_USERNAME`.
+    CookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+      description: |
+        Сессия Django для браузерного интерфейса `/workflow/`.
+        Для небезопасных методов (`POST`, `PATCH`, `PUT`, `DELETE`) клиент
+        передаёт заголовок `X-CSRFToken`.
 
   parameters:
     Page:
@@ -626,6 +1078,76 @@ components:
       schema:
         type: integer
         minimum: 1
+    ApplicationId:
+      name: application_id
+      in: path
+      required: true
+      description: Идентификатор заявки
+      schema:
+        type: integer
+        minimum: 1
+    NotificationId:
+      name: notification_id
+      in: path
+      required: true
+      description: Идентификатор уведомления
+      schema:
+        type: integer
+        minimum: 1
+    WebhookId:
+      name: webhook_id
+      in: path
+      required: true
+      description: Идентификатор webhook-подписки
+      schema:
+        type: integer
+        minimum: 1
+    ApplicationScope:
+      name: scope
+      in: query
+      description: |
+        `my` — поданные текущим пользователем, `incoming` — входящие
+        заявки мероприятий, где пользователь организатор (для `super_user` —
+        все), `assigned` — назначенные пользователю, `all` — все доступные.
+      schema:
+        type: string
+        enum: [all, my, incoming, assigned]
+        default: all
+    ApplicationEventFilter:
+      name: event
+      in: query
+      description: Фильтр по идентификатору мероприятия
+      schema:
+        type: integer
+        minimum: 1
+    ApplicationStatusFilter:
+      name: status
+      in: query
+      description: Фильтр по статусу заявки
+      schema:
+        type: string
+        enum: [pending, approved, rejected, cancelled]
+    UnreadOnly:
+      name: unread
+      in: query
+      description: Вернуть только непрочитанные уведомления
+      schema:
+        type: boolean
+        default: false
+    ReportDateFrom:
+      name: date_from
+      in: query
+      description: Начало периода по дате создания заявки (включительно)
+      schema:
+        type: string
+        format: date
+    ReportDateTo:
+      name: date_to
+      in: query
+      description: Конец периода по дате создания заявки (включительно)
+      schema:
+        type: string
+        format: date
 
   schemas:
     UserBrief:
@@ -1017,6 +1539,471 @@ components:
               additionalProperties: true
               example:
                 date: ['Expected an ISO date in YYYY-MM-DD format.']
+    ApplicationStatus:
+      type: string
+      enum: [pending, approved, rejected, cancelled]
+      example: pending
+    ApplicationEventBrief:
+      type: object
+      description: Краткая информация о мероприятии в заявке
+      required:
+        - id
+        - title
+        - date
+        - time
+        - place
+        - registration_closed
+        - max_members
+        - registered_count
+        - has_questions
+        - organizers
+      properties:
+        id:
+          type: integer
+          example: 12
+        title:
+          type: string
+          example: Хакатон ИКИТ
+        date:
+          type: string
+          format: date
+          example: '2026-05-15'
+        time:
+          type: string
+          format: time
+          example: '18:30:00'
+        place:
+          type: string
+          example: Корпус ИКИТ, ауд. 3-21
+        registration_closed:
+          type: boolean
+          example: false
+        max_members:
+          type: integer
+          minimum: 0
+          example: 40
+        registered_count:
+          type: integer
+          minimum: 0
+          example: 12
+        has_questions:
+          type: boolean
+          example: false
+        organizers:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserBrief'
+    ApplicationHistoryEntry:
+      type: object
+      required: [id, action, actor, from_status, to_status, comment, created_at]
+      properties:
+        id:
+          type: integer
+          example: 1
+        action:
+          type: string
+          enum: [created, approved, rejected, cancelled]
+          example: created
+        actor:
+          allOf:
+            - $ref: '#/components/schemas/UserBrief'
+          nullable: true
+        from_status:
+          type: string
+          description: Предыдущий статус (пустая строка для создания)
+          example: ''
+        to_status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        comment:
+          type: string
+          example: ''
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-28T10:00:00+07:00'
+    Application:
+      type: object
+      required:
+        - id
+        - event
+        - applicant
+        - status
+        - motivation
+        - assignee
+        - reviewer
+        - decision_comment
+        - created_at
+        - updated_at
+        - decided_at
+        - history
+      properties:
+        id:
+          type: integer
+          example: 5
+        event:
+          $ref: '#/components/schemas/ApplicationEventBrief'
+        applicant:
+          $ref: '#/components/schemas/UserBrief'
+        status:
+          $ref: '#/components/schemas/ApplicationStatus'
+        motivation:
+          type: string
+          maxLength: 2000
+          example: Хочу принять участие
+        assignee:
+          allOf:
+            - $ref: '#/components/schemas/UserBrief'
+          nullable: true
+        reviewer:
+          allOf:
+            - $ref: '#/components/schemas/UserBrief'
+          nullable: true
+        decision_comment:
+          type: string
+          example: ''
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-28T10:00:00+07:00'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-12-28T10:05:00+07:00'
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApplicationHistoryEntry'
+    ApplicationCreate:
+      type: object
+      required: [event]
+      properties:
+        event:
+          type: integer
+          minimum: 1
+          description: Идентификатор мероприятия
+          example: 12
+        motivation:
+          type: string
+          maxLength: 2000
+          default: ''
+          example: Хочу принять участие в хакатоне
+    ApplicationApprove:
+      type: object
+      required: [assignee]
+      properties:
+        assignee:
+          type: integer
+          minimum: 1
+          description: Идентификатор исполнителя (`pro_user` или `super_user`), не равного заявителю
+          example: 8
+        comment:
+          type: string
+          maxLength: 2000
+          default: ''
+          example: Назначен куратор направления
+    ApplicationReject:
+      type: object
+      required: [comment]
+      properties:
+        comment:
+          type: string
+          minLength: 1
+          maxLength: 2000
+          example: Не указаны контактные данные
+    Notification:
+      type: object
+      required:
+        - id
+        - kind
+        - title
+        - message
+        - application
+        - is_read
+        - created_at
+        - read_at
+      properties:
+        id:
+          type: integer
+          example: 10
+        kind:
+          type: string
+          enum: [application_created, status_changed, assigned]
+          example: status_changed
+        title:
+          type: string
+          example: Заявка одобрена
+        message:
+          type: string
+          example: Заявка на мероприятие «Хакатон ИКИТ» одобрена.
+        application:
+          type: integer
+          nullable: true
+          description: Идентификатор связанной заявки
+          example: 5
+        is_read:
+          type: boolean
+          example: false
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-28T10:05:00+07:00'
+        read_at:
+          type: string
+          format: date-time
+          nullable: true
+          example: null
+    NotificationReadAllResult:
+      type: object
+      required: [updated]
+      properties:
+        updated:
+          type: integer
+          minimum: 0
+          example: 3
+    ReportTotals:
+      type: object
+      required: [total, pending, approved, rejected, cancelled]
+      properties:
+        total:
+          type: integer
+          example: 10
+        pending:
+          type: integer
+          example: 2
+        approved:
+          type: integer
+          example: 6
+        rejected:
+          type: integer
+          example: 1
+        cancelled:
+          type: integer
+          example: 1
+    ReportEventSummary:
+      type: object
+      required: [event, total, pending, approved, rejected, cancelled]
+      properties:
+        event:
+          type: object
+          required: [id, title]
+          properties:
+            id:
+              type: integer
+              example: 12
+            title:
+              type: string
+              example: Хакатон ИКИТ
+        total:
+          type: integer
+          example: 5
+        pending:
+          type: integer
+          example: 1
+        approved:
+          type: integer
+          example: 3
+        rejected:
+          type: integer
+          example: 1
+        cancelled:
+          type: integer
+          example: 0
+    ReportAssigneeSummary:
+      type: object
+      required: [assignee, total, approved]
+      properties:
+        assignee:
+          $ref: '#/components/schemas/UserBrief'
+        total:
+          type: integer
+          example: 3
+        approved:
+          type: integer
+          example: 3
+    ApplicationReport:
+      type: object
+      required: [period, filters, totals, by_event, by_assignee, generated_at]
+      properties:
+        period:
+          type: object
+          required: [date_from, date_to]
+          properties:
+            date_from:
+              type: string
+              format: date
+              example: '2026-12-01'
+            date_to:
+              type: string
+              format: date
+              example: '2026-12-28'
+        filters:
+          type: object
+          required: [event, status]
+          properties:
+            event:
+              type: integer
+              nullable: true
+              example: null
+            status:
+              allOf:
+                - $ref: '#/components/schemas/ApplicationStatus'
+              nullable: true
+        totals:
+          $ref: '#/components/schemas/ReportTotals'
+        by_event:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportEventSummary'
+        by_assignee:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportAssigneeSummary'
+        generated_at:
+          type: string
+          format: date-time
+          example: '2026-12-28T12:00:00+07:00'
+    WebhookEvent:
+      type: string
+      enum:
+        - application.created
+        - application.approved
+        - application.rejected
+        - application.cancelled
+    WebhookEndpoint:
+      type: object
+      required: [id, url, description, events, secret, is_active, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+          example: 3
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+          example: https://example.org/hooks/applications
+        description:
+          type: string
+          example: Интеграция с учебным порталом
+        events:
+          type: array
+          description: Пустой список означает подписку на все события
+          items:
+            $ref: '#/components/schemas/WebhookEvent'
+        secret:
+          type: string
+          readOnly: true
+          example: 64-символьный hex-секрет HMAC-SHA256
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+          example: '2026-12-28T10:00:00+07:00'
+        updated_at:
+          type: string
+          format: date-time
+          example: '2026-12-28T10:00:00+07:00'
+    WebhookCreate:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+          example: https://example.org/hooks/applications
+        description:
+          type: string
+          maxLength: 255
+          default: ''
+          example: Интеграция с учебным порталом
+        events:
+          type: array
+          default: []
+          items:
+            $ref: '#/components/schemas/WebhookEvent'
+        is_active:
+          type: boolean
+          default: true
+    WebhookPatch:
+      type: object
+      properties:
+        url:
+          type: string
+          format: uri
+          maxLength: 500
+        description:
+          type: string
+          maxLength: 255
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEvent'
+        is_active:
+          type: boolean
+    PaginatedApplications:
+      type: object
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          example: 5
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Application'
+    PaginatedNotifications:
+      type: object
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          example: 10
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+    PaginatedWebhooks:
+      type: object
+      required: [count, results]
+      properties:
+        count:
+          type: integer
+          example: 2
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEndpoint'
 
   responses:
     BadRequest:

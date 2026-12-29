@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Автоматизация мероприятий MC IKIT: заявки на участие, согласование, отчёты, уведомления и webhooks.">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ page_title }} · MC IKIT</title>
+    <link rel="stylesheet" href="{% static 'workflow/css/app.css' %}">
+</head>
+<body data-module="workflow" data-login-url="{% url 'users:login' %}">
+    <a class="skip-link" href="#main-content">Перейти к содержанию</a>
+
+    <header class="app-header">
+        <div class="app-header__inner">
+            <a class="brand" href="/workflow/" data-link>
+                <span class="brand__mark" aria-hidden="true">MC</span>
+                <span class="brand__text">MC IKIT <small>автоматизация</small></span>
+            </a>
+
+            <nav class="app-nav" aria-label="Основная навигация">
+                <a href="/workflow/events" data-link data-nav="events">Мероприятия</a>
+                <a href="/workflow/applications" data-link data-nav="applications">Заявки</a>
+                <a href="/workflow/reports" data-link data-nav="reports" data-requires-pro hidden>Отчёты</a>
+                <a href="/workflow/notifications" data-link data-nav="notifications">
+                    Уведомления
+                    <span class="nav-badge" id="unread-badge" hidden><span id="unread-count">0</span><span class="sr-only"> непрочитанных</span></span>
+                </a>
+                <a href="/workflow/webhooks" data-link data-nav="webhooks" data-requires-pro hidden>Webhooks</a>
+            </nav>
+
+            <div class="user-chip" aria-label="Текущий пользователь">
+                <span class="user-chip__avatar" aria-hidden="true">{{ current_user.name|slice:":1" }}</span>
+                <span class="user-chip__info">
+                    <strong>{{ current_user.name }}</strong>
+                    <small>
+                        {% if current_user.is_super %}Суперпользователь{% elif current_user.is_pro %}Организатор · ProUser{% else %}Участник{% endif %}
+                    </small>
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content" tabindex="-1" class="app-main">
+        <div id="app" aria-busy="true">
+            <div class="page-loading" role="status">
+                <span class="spinner" aria-hidden="true"></span>
+                <span>Загрузка интерфейса…</span>
+            </div>
+        </div>
+        <div id="route-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+    </main>
+
+    <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+    <div id="dialog-root"></div>
+
+    {{ current_user|json_script:"workflow-user" }}
+    <script type="module" src="{% static 'workflow/js/app.js' %}"></script>
+</body>
+</html>

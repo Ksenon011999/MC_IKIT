@@ -11,10 +11,16 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Module 7 source code (interface and automation) lives in the repository's src/.
+SRC_DIR = BASE_DIR.parent / "src"
+if SRC_DIR.is_dir() and str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
 
 
 def _load_env_file(path):
@@ -78,6 +84,7 @@ INSTALLED_APPS = [
     "backend.start_page.apps.StartPageConfig",
     "backend.add_event.apps.AddEventConfig",
     "backend.api.apps.ApiConfig",
+    "module7.workflow.apps.WorkflowConfig",
 ]
 
 MIDDLEWARE = [
@@ -95,6 +102,7 @@ ROOT_URLCONF = "MCIKIT.urls"
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "backend.api.authentication.APIKeyAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
@@ -110,6 +118,21 @@ REST_FRAMEWORK = {
 # API access is disabled until a key and its Django user are configured.
 API_KEY = os.getenv("API_KEY", "")
 API_KEY_USERNAME = os.getenv("API_KEY_USERNAME", "")
+
+# Module 7: interface and automation switches (see ADR 004 rollback plan).
+MODULE7_UI_ENABLED = os.getenv("MODULE7_UI_ENABLED", "1").lower() not in {
+    "0",
+    "false",
+    "no",
+    "off",
+}
+MODULE7_WEBHOOKS_ENABLED = os.getenv("MODULE7_WEBHOOKS_ENABLED", "1").lower() not in {
+    "0",
+    "false",
+    "no",
+    "off",
+}
+MODULE7_WEBHOOK_TIMEOUT = float(os.getenv("MODULE7_WEBHOOK_TIMEOUT", "5"))
 
 # The same contract is used by Swagger UI, validation and technical review.
 OPENAPI_SCHEMA_PATH = BASE_DIR.parent / "docs" / "api" / "openapi.yaml"

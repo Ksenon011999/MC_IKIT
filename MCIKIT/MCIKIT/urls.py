@@ -30,7 +30,9 @@ urlpatterns = [
     path("", include("backend.start_page.urls")),
     path("accounts", include("django.contrib.auth.urls")),
     path("add_event/", include("backend.add_event.urls", namespace="add_events")),
+    path("workflow/", include("module7.workflow.urls", namespace="workflow")),
     path("api/v1/", include("backend.api.urls", namespace="api")),
+    path("api/v1/", include("module7.workflow.api_urls")),
     path("api/schema/", openapi_schema, name="api-schema"),
     path(
         "api/docs/",
